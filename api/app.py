@@ -154,7 +154,11 @@ def login_form(request: Request, next_url: str, error: str = "", status: int = 2
 @app.get("/api/auth/login")
 async def login(request: Request, next: str | None = None):
     if AUTH_MODE == "none" or (AUTH_MODE == "local" and current_user(request)):
-        return RedirectResponse(safe_next(next), status_code=302)
+        target = safe_next(next)
+        # the pattern code scanning recognises: a relative target has no host part
+        if urllib.parse.urlparse(target).netloc == "" and urllib.parse.urlparse(target).scheme == "":
+            return RedirectResponse(target, status_code=302)
+        return RedirectResponse("/", status_code=302)
     if AUTH_MODE == "local":
         return login_form(request, safe_next(next))
     request.session["next"] = safe_next(next)
