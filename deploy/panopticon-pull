@@ -4,7 +4,7 @@
 set -euo pipefail
 name=${1:-}
 case "$name" in jellyfin | openwebui | tailscale | authentik | gateway) ;; *) echo "usage: panopticon-pull jellyfin|openwebui|tailscale|authentik|gateway" >&2; exit 2 ;; esac
-test -f /srv/personal-data/.life-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
+test -f /srv/personal-data/.panopticon-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
 exec 9>"/run/panopticon-pull-$name.lock"
 flock -n 9 || { echo "another $name sync is running" >&2; exit 1; }
 # non-secret site settings (URLs, time zone): only the names these importers read

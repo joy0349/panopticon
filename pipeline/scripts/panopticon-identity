@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host. Adds Immich named faces (and --vcard FILE) to the identity files.
+set -euo pipefail
+test -f /srv/personal-data/.panopticon-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
+PYTHONDONTWRITEBYTECODE=1 exec /opt/panopticon-pipeline/venv/bin/python /opt/panopticon-pipeline/collectors/identity/identity.py "$@"

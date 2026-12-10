@@ -1,7 +1,7 @@
 [Unit]
 Description=Panopticon face index over social exports
 RequiresMountsFor=/srv/personal-data
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 After=postgresql.service
 
 [Service]

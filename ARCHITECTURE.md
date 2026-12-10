@@ -79,8 +79,8 @@ from `SECRETS_BACKEND`:
 | Backend | Where |
 |---|---|
 | `env` (default) | `/etc/panopticon/secrets.d/<source>.env`, `root:root 600`, `KEY=value` lines. One file per source, so a job receives only its own. |
-| `infisical` | Folder `/<source>` in env `prod`, via a machine identity whose login is in `/etc/life/identity.env` (`pipeline/scripts/life-set-identity`). |
+| `infisical` | Folder `/<source>` in env `prod`, via a machine identity whose login is in `/etc/panopticon/identity.env` (`pipeline/scripts/panopticon-set-identity`). |
 
-Every wrapper (`panopticon-pull`, `-ticktick`, `-immich-secret`, the `life-*` scripts) goes through one function,
+Every wrapper (`panopticon-pull`, `-ticktick`, `-immich-secret`, the `panopticon-*` pipeline scripts) goes through one function,
 `deploy/panopticon-secrets.sh` (`panopticon_secrets_run <source> -- command`), which also keeps the secret
 store's own login out of the command's environment. `.env.example` lists the names each source expects.

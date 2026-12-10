@@ -1,7 +1,7 @@
 [Unit]
 Description=Panopticon: mark phone notifications that repeat a stored message, email or call
 After=postgresql.service
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 
 [Service]
 EnvironmentFile=-/etc/panopticon/site.env

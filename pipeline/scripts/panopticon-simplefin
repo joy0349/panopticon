@@ -2,12 +2,12 @@
 # Run as root on the Panopticon host: pull SimpleFIN into bronze as user "collector". Extra args go to pull.py.
 # The access URL comes from the secrets backend (folder /simplefin).
 set -euo pipefail
-test -f /srv/personal-data/.life-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
-exec 9>/run/life-simplefin.lock
+test -f /srv/personal-data/.panopticon-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
+exec 9>/run/panopticon-simplefin.lock
 flock -n 9 || { echo "another SimpleFIN pull is running" >&2; exit 1; }
 . /usr/local/lib/panopticon/secrets.sh
 panopticon_secrets_run simplefin -- bash -c 'set -eu
     : "${SIMPLEFIN_ACCESS_URL:?not injected}"
     umask 027; cd /tmp
     exec setpriv --reuid=collector --regid=collector --init-groups env HOME=/home/collector PYTHONDONTWRITEBYTECODE=1 \
-      /opt/life/venv/bin/python /opt/life/collectors/simplefin/pull.py "$@"' life-simplefin "$@"
+      /opt/panopticon-pipeline/venv/bin/python /opt/panopticon-pipeline/collectors/simplefin/pull.py "$@"' panopticon-simplefin "$@"

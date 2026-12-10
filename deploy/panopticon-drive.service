@@ -2,7 +2,7 @@
 Description=Panopticon pickup of Instagram exports from Dropbox
 After=network-online.target postgresql.service
 Wants=network-online.target
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 
 [Service]
 EnvironmentFile=-/etc/panopticon/site.env

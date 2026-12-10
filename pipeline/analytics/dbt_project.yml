@@ -1,7 +1,7 @@
-name: life
+name: panopticon
 version: "1.0.0"
 config-version: 2
-profile: life
+profile: panopticon
 model-paths: [models]
 test-paths: [tests]
 macro-paths: [macros]
@@ -14,12 +14,12 @@ vars:
   transfer_window_days: 3
 
 seeds:
-  life:
+  panopticon:
     category_rules:
       +column_types: {priority: integer, pattern: varchar, category: varchar}
 
 models:
-  life:
+  panopticon:
     silver:
       +materialized: external
       +format: parquet

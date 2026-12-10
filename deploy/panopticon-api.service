@@ -3,7 +3,7 @@ Description=Panopticon portal API (loopback :8090, behind Caddy)
 After=network-online.target postgresql.service
 Wants=network-online.target
 RequiresMountsFor=/srv/personal-data /srv/local
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 
 [Service]
 EnvironmentFile=-/etc/panopticon/site.env

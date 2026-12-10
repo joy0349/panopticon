@@ -174,7 +174,7 @@ except ImportError:  # the server has it; a workstation may not
 class DuckLockedDown(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
-        self.path = pathlib.Path(self.dir.name) / "life.duckdb"
+        self.path = pathlib.Path(self.dir.name) / "panopticon.duckdb"
         con = duckdb.connect(str(self.path))
         con.execute("create table silver_transactions (amount double, local_date date)")
         con.execute("insert into silver_transactions values (-5, '2026-01-02'), (10, '2026-01-03')")

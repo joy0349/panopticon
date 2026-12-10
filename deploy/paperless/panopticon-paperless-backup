@@ -2,7 +2,7 @@
 # Nightly dump of the Paperless database to the encrypted dataset, one per weekday.
 # The documents themselves already live there (paperless/media, snapshotted daily).
 set -euo pipefail
-test -f /srv/personal-data/.life-mounted
+test -f /srv/personal-data/.panopticon-mounted
 out=/srv/personal-data/paperless/backup/paperless-$(date +%a).dump
 cd /opt/paperless
 docker compose exec -T db pg_dump -U paperless -Fc paperless |

@@ -16,6 +16,7 @@ ML_URL = os.environ.get("ML_URL", "http://127.0.0.1:3003").rstrip("/")
 # must be the model the stored embeddings came from (tools/face-bench)
 FACE_MODEL = os.environ.get("FACE_MODEL", "antelopev2")
 IMMICH_DB_HOST = os.environ.get("IMMICH_DB_HOST", "127.0.0.1")
+IMMICH_DB_USER = os.environ.get("IMMICH_DB_USER", "panopticon_ro")
 PG_DSN = os.environ.get("PG_DSN", "dbname=panopticon")
 DEFAULT_TZ = os.environ.get("DEFAULT_TZ", "UTC")
 TILE = 192
@@ -155,7 +156,7 @@ def register(app) -> None:
         if not password:
             raise HTTPException(503, "face search has no database password; restart panopticon-api")
         try:
-            with psycopg.connect(host=IMMICH_DB_HOST, dbname="immich", user="life_ro", password=password,
+            with psycopg.connect(host=IMMICH_DB_HOST, dbname="immich", user=IMMICH_DB_USER, password=password,
                                  connect_timeout=10, row_factory=dict_row) as conn:
                 out = []
                 for face in faces:

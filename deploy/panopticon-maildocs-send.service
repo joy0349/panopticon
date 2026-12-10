@@ -1,7 +1,7 @@
 [Unit]
 Description=Panopticon: send waiting mail documents to Paperless
 After=postgresql.service panopticon-api.service
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 
 [Service]
 EnvironmentFile=-/etc/panopticon/site.env

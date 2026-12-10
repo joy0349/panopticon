@@ -1,7 +1,7 @@
 [Unit]
 Description=Panopticon: copy documents attached to mail into the outbox
 After=postgresql.service
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 OnSuccess=panopticon-maildocs-send.service
 
 [Service]

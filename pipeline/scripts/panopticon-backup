@@ -4,7 +4,7 @@
 # older than 14 days are removed (snapshots keep 30). Timelinize's imported media files
 # are not copied here; they are rebuilt from the original exports kept in bronze.
 set -euo pipefail
-test -f /srv/personal-data/.life-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
+test -f /srv/personal-data/.panopticon-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
 cd /tmp
 
 setpriv --reuid=postgres --regid=postgres --init-groups env HOME=/var/lib/postgresql bash -c '

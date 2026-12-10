@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Run as root on the Panopticon host: pull new mail into bronze and parse it, as user "collector".
 set -euo pipefail
-test -f /srv/personal-data/.life-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
-exec 9>/run/life-mail.lock
+test -f /srv/personal-data/.panopticon-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
+exec 9>/run/panopticon-mail.lock
 flock -n 9 || { echo "another mail sync is running" >&2; exit 1; }
 # MAIL_RELAY_HOST (host of the IMAP relay in front of Proton Bridge) is a site setting: /etc/panopticon/site.env
 if [ -z "${MAIL_RELAY_HOST:-}" ]; then MAIL_RELAY_HOST=$(sed -n 's/^MAIL_RELAY_HOST=//p' /etc/panopticon/site.env 2>/dev/null | tail -n 1); fi
@@ -15,5 +15,5 @@ panopticon_secrets_run protonmail -- bash -c 'set -eu
     exec setpriv --reuid=collector --regid=collector --init-groups env HOME=/home/collector \
       bash -c "set -eu; umask 027; cd /tmp
         mkdir -p /srv/personal-data/bronze/proton-mail/maildir
-        mbsync -q -c /opt/life/etc/mbsyncrc -a
-        env -u MAIL_BRIDGE_USER -u MAIL_BRIDGE_PASSWORD /opt/life/venv/bin/python /opt/life/collectors/mail/parse_mail.py"'
+        mbsync -q -c /opt/panopticon-pipeline/etc/mbsyncrc -a
+        env -u MAIL_BRIDGE_USER -u MAIL_BRIDGE_PASSWORD /opt/panopticon-pipeline/venv/bin/python /opt/panopticon-pipeline/collectors/mail/parse_mail.py"'

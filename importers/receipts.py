@@ -17,7 +17,7 @@ import money
 import pull
 
 TZ = os.environ.get("DEFAULT_TZ", "UTC")
-GOLD_DB = os.environ.get("GOLD_DB", "/srv/local/gold/life.duckdb")
+GOLD_DB = os.environ.get("GOLD_DB", "/srv/local/gold/panopticon.duckdb")
 MAIL_PARTS = os.environ.get("MAIL_PARTS", "/srv/personal-data/bronze/proton-mail/parsed/part-*.parquet")
 BEFORE, AFTER = 10, 3  # days: a receipt can come this long before the charge, or this long after
 TRIES = 4             # emails read for one payment at most

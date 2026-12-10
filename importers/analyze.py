@@ -27,7 +27,7 @@ import patterns
 import trips
 
 PG_DSN = os.environ.get("PG_DSN", "dbname=panopticon")
-GOLD_DB = os.environ.get("GOLD_DB", "/srv/local/gold/life.duckdb")
+GOLD_DB = os.environ.get("GOLD_DB", "/srv/local/gold/panopticon.duckdb")
 TZ = os.environ.get("DEFAULT_TZ", "UTC")
 
 STAY_RADIUS = 150      # metres

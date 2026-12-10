@@ -2,7 +2,7 @@
 Description=Panopticon analysis (visits, daily measures, insights, weekly summary)
 After=postgresql.service
 RequiresMountsFor=/srv/personal-data /srv/local
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 
 [Service]
 EnvironmentFile=-/etc/panopticon/site.env

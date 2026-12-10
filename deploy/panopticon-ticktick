@@ -2,7 +2,7 @@
 # Run as root on the Panopticon host: read TickTick into Panopticon as user "collector". The API token comes
 # from the configured secrets backend (folder /ticktick) and exists only in the environment of this run.
 set -euo pipefail
-test -f /srv/personal-data/.life-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
+test -f /srv/personal-data/.panopticon-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
 exec 9>/run/panopticon-ticktick.lock
 flock -n 9 || { echo "another TickTick sync is running" >&2; exit 1; }
 . /usr/local/lib/panopticon/secrets.sh

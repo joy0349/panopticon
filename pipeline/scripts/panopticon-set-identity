@@ -6,10 +6,10 @@ read -r -p 'Infisical API URL (e.g. https://secrets.example.com/api): ' domain
 read -r -p 'Client ID: ' cid
 read -r -s -p 'Client secret (hidden): ' csec; echo
 read -r -p 'Infisical project ID: ' pid
-install -d -m 700 /etc/life
+install -d -m 700 /etc/panopticon
 ( umask 077
   printf 'INFISICAL_UNIVERSAL_AUTH_CLIENT_ID=%s\nINFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET=%s\nINFISICAL_PROJECT_ID=%s\nINFISICAL_DOMAIN=%s\n' \
-    "$cid" "$csec" "$pid" "$domain" > /etc/life/identity.env )
+    "$cid" "$csec" "$pid" "$domain" > /etc/panopticon/identity.env )
 INFISICAL_TOKEN=$(INFISICAL_UNIVERSAL_AUTH_CLIENT_ID=$cid INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET=$csec \
   /usr/local/bin/infisical login --method=universal-auth --domain="$domain" --silent --plain)
 export INFISICAL_TOKEN

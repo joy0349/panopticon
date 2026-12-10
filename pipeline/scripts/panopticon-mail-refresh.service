@@ -3,11 +3,11 @@ Description=Fetch new mail and rebuild the mail tables
 After=network-online.target postgresql.service tailscaled.service
 Wants=network-online.target
 ConditionPathIsMountPoint=/srv/personal-data
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/life-mail-refresh
+ExecStart=/usr/local/sbin/panopticon-mail-refresh
 TimeoutStartSec=30min
 Nice=10
 IOSchedulingClass=best-effort

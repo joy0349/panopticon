@@ -9,7 +9,7 @@
 # Where the secrets come from is SECRETS_BACKEND (environment, or a line in /etc/panopticon/site.env):
 #   env        (default) a file per folder: /etc/panopticon/secrets.d/FOLDER.env, root:root 600,
 #              plain KEY=value lines, no export, `#` comments allowed.
-#   infisical  the Infisical folder /FOLDER in env "prod"; the login is in /etc/life/identity.env
+#   infisical  the Infisical folder /FOLDER in env "prod"; the login is in /etc/panopticon/identity.env
 #              (INFISICAL_DOMAIN, INFISICAL_PROJECT_ID, INFISICAL_UNIVERSAL_AUTH_CLIENT_ID/_SECRET).
 
 _pn_site() { sed -n "s/^$1=//p" /etc/panopticon/site.env 2>/dev/null | tail -n 1; }
@@ -47,7 +47,7 @@ panopticon_secrets_run() {
   fi
 
   # infisical
-  set -a; . /etc/life/identity.env; set +a
+  set -a; . /etc/panopticon/identity.env; set +a
   INFISICAL_TOKEN=$(/usr/local/bin/infisical login --method=universal-auth --domain="$INFISICAL_DOMAIN" --silent --plain)
   export INFISICAL_TOKEN
   local inner='unset INFISICAL_TOKEN INFISICAL_UNIVERSAL_AUTH_CLIENT_ID INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET; exec "$@"'

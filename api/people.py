@@ -24,6 +24,7 @@ import facehints
 
 PG_DSN = os.environ.get("PG_DSN", "dbname=panopticon")
 IMMICH_DB_HOST = os.environ.get("IMMICH_DB_HOST", "127.0.0.1")
+IMMICH_DB_USER = os.environ.get("IMMICH_DB_USER", "panopticon_ro")
 DEFAULT_TZ = os.environ.get("DEFAULT_TZ", "UTC")
 WINDOWS = (30, 90, 365)  # days: how much happened lately (the columns recent_* )
 STALE_AFTER = 3600  # seconds before opening the list starts a new refresh
@@ -578,7 +579,7 @@ def immich_connect():
     if not password:
         return None
     try:
-        return psycopg.connect(host=IMMICH_DB_HOST, dbname="immich", user="life_ro", password=password,
+        return psycopg.connect(host=IMMICH_DB_HOST, dbname="immich", user=IMMICH_DB_USER, password=password,
                                connect_timeout=10, row_factory=dict_row)
     except psycopg.OperationalError:
         return None

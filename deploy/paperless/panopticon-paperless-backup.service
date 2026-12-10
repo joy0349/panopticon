@@ -2,7 +2,7 @@
 Description=Back up the Paperless database
 Requires=docker.service
 After=docker.service
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 
 [Service]
 Type=oneshot

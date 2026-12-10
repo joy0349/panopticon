@@ -2,9 +2,9 @@
 # Run as root on the Panopticon host. Lists transfer matches where neither side reads like a transfer
 # or payment, so you can spot false matches. Prints your own transaction data.
 cd /tmp || exit 1
-exec setpriv --reuid=analytics --regid=analytics --init-groups env HOME=/home/analytics /opt/life/venv/bin/python - <<'PY'
+exec setpriv --reuid=analytics --regid=analytics --init-groups env HOME=/home/analytics /opt/panopticon-pipeline/venv/bin/python - <<'PY'
 import duckdb
-c = duckdb.connect('/srv/local/gold/life.duckdb', read_only=True)
+c = duckdb.connect('/srv/local/gold/panopticon.duckdb', read_only=True)
 rows = c.sql("""
 with odd as (
     select transfer_pair from silver_transactions where is_transfer group by 1

@@ -1,7 +1,7 @@
 [Unit]
 Description=Panopticon visits (stays and named places from the location track)
 After=postgresql.service
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 
 [Service]
 EnvironmentFile=-/etc/panopticon/site.env

@@ -19,7 +19,7 @@ import zoneinfo
 import llm
 
 TZ = os.environ.get("DEFAULT_TZ", "UTC")
-GOLD_DB = os.environ.get("GOLD_DB", "/srv/local/gold/life.duckdb")
+GOLD_DB = os.environ.get("GOLD_DB", "/srv/local/gold/panopticon.duckdb")
 MAIL_PARTS = os.environ.get("MAIL_PARTS", "/srv/personal-data/bronze/proton-mail/parsed/part-*.parquet")
 BUDGET_S = int(os.environ.get("MEANING_BUDGET_S", "2100"))
 BATCH = 8        # small, so that a question asked meanwhile does not wait long

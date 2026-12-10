@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host by panopticon-mail-refresh.timer: new mail into bronze, then the mail tables the
+# portal reads. Without this, mail waits for the nightly run.
+set -euo pipefail
+bin=${PANOPTICON_BIN:-/usr/local/sbin}
+test -f /srv/personal-data/.panopticon-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
+exec 8>"${PANOPTICON_LOCK:-/run/panopticon-nightly.lock}"
+flock -n 8 || { echo "the nightly run is in progress and does this itself"; exit 0; }
+"$bin/panopticon-mail-sync"
+# a program reading the gold database blocks the build for as long as it reads: try again
+for wait in 30 90 0; do
+  "$bin/panopticon-dbt" build --select silver_emails+ && exit 0
+  sleep "$wait"
+done
+exit 1

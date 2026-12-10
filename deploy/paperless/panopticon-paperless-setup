@@ -8,7 +8,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 user=${1:?usage: panopticon-paperless-setup <portal user name>}
 nas=/srv/personal-data/paperless
 local=/srv/local/paperless
-test -f /srv/personal-data/.life-mounted
+test -f /srv/personal-data/.panopticon-mounted
 test -d "$nas/media" && test -d "$nas/backup"
 
 getent group paperless >/dev/null || groupadd --system --gid 980 paperless

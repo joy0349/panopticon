@@ -68,6 +68,7 @@ REGISTRY: list[S] = [
     # --- other services ---
     S("IMMICH_URL", SITE, desc="Immich address as the server reaches it"),
     S("IMMICH_DB_HOST", SITE, "127.0.0.1", desc="host of the Immich database (read-only role)"),
+    S("IMMICH_DB_USER", SITE, "panopticon_ro", desc="the read-only role on the Immich database (create it with pipeline/scripts/immich-panopticon-ro.sql)"),
     S("ML_URL", SITE, "http://127.0.0.1:3003", desc="Immich machine-learning service (face search)"),
     S("FACE_MODEL", SITE, "antelopev2", desc="the Immich recogniser model name the stored embeddings came from"),
     S("JELLYFIN_URL", SITE, desc="Jellyfin address"),
@@ -85,13 +86,13 @@ REGISTRY: list[S] = [
     # --- paths (units pin them with ReadWritePaths; change them only together with the units) ---
     S("BRONZE", SITE, "/srv/personal-data/bronze", desc="raw data root"),
     S("INBOX", SITE, "/srv/personal-data/bronze/inbox", desc="upload inbox (must be BRONZE/inbox)"),
-    S("GOLD_DB", SITE, "/srv/local/gold/life.duckdb", desc="DuckDB marts the portal reads"),
+    S("GOLD_DB", SITE, "/srv/local/gold/panopticon.duckdb", desc="DuckDB marts the portal reads"),
     S("MAIL_PARTS", SITE, "/srv/personal-data/bronze/proton-mail/parsed/part-*.parquet", desc="parsed mail files"),
     S("MAILDIR_ROOT", SITE, "/srv/personal-data/bronze/proton-mail/maildir", desc="synced mail"),
     S("MAILDOCS_OUTBOX", SITE, "/srv/local/maildocs", desc="mail attachments waiting for Paperless"),
     S("PAPERLESS_DIR", SITE, "/srv/local/paperless", desc="Paperless consume/media root"),
     S("PST_SCRATCH", SITE, "/srv/local/scratch", desc="scratch space for PST conversion"),
-    S("LAST_RUN_FILE", SITE, "/var/lib/life/last-run.txt", desc="file the nightly job writes its status to"),
+    S("LAST_RUN_FILE", SITE, "/var/lib/panopticon/last-run.txt", desc="file the nightly job writes its status to"),
     S("DRIVE_RCLONE_CONFIG", SITE, "/var/lib/panopticon-drive/rclone.conf", desc="rclone config for the Dropbox puller"),
     S("SPOTIFY_AUTH_FILE", SITE, "/var/lib/panopticon-spotify/auth.json", desc="Spotify tokens file"),
     S("ASK_DUCK_DIRS", SITE, "/srv/local/silver/,/srv/local/gold/", desc="directories DuckDB may read for Ask"),

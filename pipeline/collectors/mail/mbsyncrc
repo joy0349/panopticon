@@ -9,7 +9,7 @@ UserCmd "printenv MAIL_BRIDGE_USER"
 PassCmd "printenv MAIL_BRIDGE_PASSWORD"
 TLSType STARTTLS
 AuthMechs LOGIN
-CertificateFile /opt/life/etc/bridge.pem
+CertificateFile /opt/panopticon-pipeline/etc/bridge.pem
 Timeout 120
 
 IMAPStore proton-remote

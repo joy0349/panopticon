@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Run as root on the Panopticon host: fetches the Immich password from the secrets backend (folder /immich),
-# then runs dbt as the unprivileged "analytics" user.   Usage: life-dbt build | source freshness
+# then runs dbt as the unprivileged "analytics" user.   Usage: panopticon-dbt build | source freshness
 set -euo pipefail
 . /usr/local/lib/panopticon/secrets.sh
 panopticon_secrets_run immich -- bash -c 'set -eu
     : "${IMMICH_DB_PASSWORD:?not injected}"
     export PGPASSWORD="$IMMICH_DB_PASSWORD"
     unset IMMICH_DB_PASSWORD
-    cd /opt/life/analytics
+    cd /opt/panopticon-pipeline/analytics
     exec setpriv --reuid=analytics --regid=analytics --init-groups env HOME=/home/analytics \
-      DBT_PROFILES_DIR=/opt/life/analytics \
+      DBT_PROFILES_DIR=/opt/panopticon-pipeline/analytics \
       DBT_TARGET_PATH=/srv/local/staging/dbt-target DBT_LOG_PATH=/srv/local/staging/dbt-logs \
       DBT_SEND_ANONYMOUS_USAGE_STATS=false \
-      /opt/life/venv/bin/dbt "$@"' life-dbt "$@"
+      /opt/panopticon-pipeline/venv/bin/dbt "$@"' panopticon-dbt "$@"

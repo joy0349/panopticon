@@ -2,7 +2,7 @@
 Description=Panopticon search by meaning: index new records (local model)
 After=postgresql.service panopticon-analyze.service
 ConditionPathExists=/etc/panopticon/llm.env
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 
 [Service]
 EnvironmentFile=-/etc/panopticon/site.env

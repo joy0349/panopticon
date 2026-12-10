@@ -1,7 +1,7 @@
 [Unit]
 Description=Panopticon ingestion (phone sweep, inbox router, importers)
 RequiresMountsFor=/srv/personal-data
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 
 [Service]
 EnvironmentFile=-/etc/panopticon/site.env

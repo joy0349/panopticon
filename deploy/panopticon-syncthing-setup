@@ -79,7 +79,7 @@ Description=Panopticon phone drop (Syncthing, tailnet only)
 After=network-online.target tailscaled.service
 Wants=network-online.target
 RequiresMountsFor=/srv/personal-data /srv/local
-ConditionPathExists=/srv/personal-data/.life-mounted
+ConditionPathExists=/srv/personal-data/.panopticon-mounted
 
 [Service]
 User=collector
