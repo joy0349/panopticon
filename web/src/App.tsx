@@ -43,13 +43,17 @@ const SettingsPage = lazy(() => import("./pages/Settings"));
 
 const THEMES: [ThemeMode, string][] = [["system", "Match system"], ["light", "Light"], ["dark", "Dark"], ["darker", "Darker"]];
 
-/** Signing out is a POST (a link must not be able to do it); a plain form submit lets the server redirect, even to the OIDC provider. */
-function signOut() {
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = "/api/auth/logout";
-  document.body.appendChild(form);
-  form.submit();
+/** Signing out is a POST (a link must not be able to do it). It uses fetch, not a form: under the no-referrer policy a
+ * form POST sends `Origin: null`, which the server refuses. The answer says where to go (the OIDC provider, or home). */
+async function signOut() {
+  let target = "/";
+  try {
+    const res = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    if (res.ok) target = (await res.json()).redirect ?? "/";
+  } catch {
+    /* offline: go home, which asks to sign in if the session is gone */
+  }
+  location.assign(target);
 }
 
 export function App() {

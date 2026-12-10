@@ -214,20 +214,22 @@ async def callback(request: Request):
 
 @app.post("/api/auth/logout")
 async def logout(request: Request):
-    """POST only: a link or image on another page must not be able to sign the person out. The same-origin check
-    is done by the Origin test below (browsers send Origin on every form POST)."""
+    """POST only: a link or image on another page must not be able to sign the person out. The web app calls this
+    with fetch, which sends the real Origin (a plain form POST sends `Origin: null` under the no-referrer policy,
+    and that is refused like any other foreign origin). Answers with where to go next, because the OIDC provider's
+    sign-out page is on another origin and a fetch cannot follow a redirect there."""
     origin = request.headers.get("Origin")
     if origin and origin != PUBLIC_URL:
         raise HTTPException(403, "cross-origin request refused")
     id_token = request.session.get("id_token")
     request.session.clear()
-    if AUTH_MODE != "oidc":
-        return RedirectResponse("/", status_code=303)
-    meta = await oauth.oidc.load_server_metadata()
-    end = meta.get("end_session_endpoint")
-    if end and id_token:
-        return RedirectResponse(f"{end}?id_token_hint={id_token}", status_code=303)
-    return RedirectResponse("/", status_code=303)
+    target = "/"
+    if AUTH_MODE == "oidc":
+        meta = await oauth.oidc.load_server_metadata()
+        end = meta.get("end_session_endpoint")
+        if end and id_token:
+            target = f"{end}?id_token_hint={id_token}"
+    return JSONResponse({"redirect": target}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/auth/verify")

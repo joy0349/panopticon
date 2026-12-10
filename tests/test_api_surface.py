@@ -48,7 +48,10 @@ c = TestClient(app.app)
 h = c.get("/api/auth/login", follow_redirects=False).headers
 print(h.get("x-content-type-options"), h.get("referrer-policy"), h.get("x-frame-options"))
 print(c.get("/api/auth/logout", follow_redirects=False).status_code)
-print(c.post("/api/auth/logout", follow_redirects=False).status_code)
+r = c.post("/api/auth/logout", follow_redirects=False)
+print(r.status_code)
+print(r.json()["redirect"])
+print(c.post("/api/auth/logout", headers={"Origin": "null"}, follow_redirects=False).status_code)
 print(c.post("/api/auth/logout", headers={"Origin": "https://evil.test"}, follow_redirects=False).status_code)
 """
 
@@ -58,8 +61,8 @@ class Hardening(unittest.TestCase):
         env = dict(os.environ, AUTH_MODE="none", COOKIE_SECURE="0", PYTHONWARNINGS="ignore", PG_DSN="host=127.0.0.1 port=1 dbname=none connect_timeout=1")
         out = subprocess.run([sys.executable, "-c", CHECK, str(ROOT)], capture_output=True, text=True, env=env, timeout=120)
         self.assertEqual(out.returncode, 0, out.stderr[-1500:])
-        lines = [ln for ln in out.stdout.splitlines() if re.fullmatch(r"\d{3}|nosniff .*", ln)]  # the app also logs to stdout
-        self.assertEqual(lines, ["nosniff no-referrer SAMEORIGIN", "405", "303", "403"])
+        lines = [ln for ln in out.stdout.splitlines() if re.fullmatch(r"\d{3}|/|nosniff .*", ln)]  # the app also logs to stdout
+        self.assertEqual(lines, ["nosniff no-referrer SAMEORIGIN", "405", "200", "/", "403", "403"])
 
 
 if __name__ == "__main__":

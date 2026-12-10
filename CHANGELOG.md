@@ -19,7 +19,7 @@ Release candidate for 1.0.0.
 - `SECURITY.md`, `CONTRIBUTING.md`, issue and pull request templates.
 - Security: the login throttle and the activity log use the address uvicorn derives from the trusted proxy, not the
   client-supplied `X-Forwarded-For`.
-- Security: API answers carry `nosniff`, `Referrer-Policy` and `X-Frame-Options` by default; sign-out is now `POST /api/auth/logout` (a link can no longer sign you out; the web app handles this); export archives refuse a file over 512 MB unpacked or a compression ratio over 200 (`parsers.read_member`).
+- Security: API answers carry `nosniff`, `Referrer-Policy` and `X-Frame-Options` by default; sign-out is now `POST /api/auth/logout` that answers `{"redirect": ...}` (a link can no longer sign you out; the web app handles this); export archives refuse a file over 512 MB unpacked or a compression ratio over 200 (`parsers.read_member`).
 - Security: an upload can only be continued, read or cancelled by the user who started it, and half-sent uploads older than 7 days are removed when a new upload starts.
 - `GET /api/version` (signed-in) returns the deployed version; the deploy installs `VERSION`.
 - Sources page shows the deployed version. The portal sends a report-only Content-Security-Policy (see `deploy/Caddyfile`).
