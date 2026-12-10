@@ -169,9 +169,8 @@ Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
 
 | Read | For |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | The data flow, sign-in modes and secret storage |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | The data flow, sign-in modes, secret storage, and where everything lives on the host (paths, users, units) |
 | [docs/SOURCES.md](docs/SOURCES.md) | Every source: how it arrives, what is stored, whether Ask can see it |
-| [docs/LAYOUT.md](docs/LAYOUT.md) | Paths, users and units on the host |
 | [docs/API.md](docs/API.md) | The device ingest contract (`api-routes.txt` pins the route list) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Checks to run before a pull request |
 | [AGENTS.md](AGENTS.md) | Rules and recipes for coding agents (and humans in a hurry) |

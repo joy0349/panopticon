@@ -52,7 +52,7 @@ Release candidate for 1.0.0.
 
 - Settings registry (`deploy/settings.py`); `.env.example` is generated from it. **Upgrade:** removed `LOCAL_TZ`,
   `HOME_TZ`, `TZ_NAME` (use `DEFAULT_TZ`), `JELLYFIN_TOKEN`, the extra TickTick names and `LLM_EMBED_SIZE`.
-- CI workflows, route snapshot (`docs/api-routes.txt`), ingest contract test, `docs/API.md`, `docs/LAYOUT.md`.
+- CI workflows, route snapshot (`docs/api-routes.txt`), ingest contract test, `docs/API.md`, and the host layout (now the "On the host" section of `ARCHITECTURE.md`).
 - `SECURITY.md`, `CONTRIBUTING.md`, issue and pull request templates.
 - Security: the login throttle and the activity log use the address uvicorn derives from the trusted proxy, not the
   client-supplied `X-Forwarded-For`.
