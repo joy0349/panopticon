@@ -63,12 +63,19 @@ a weather lookup (position rounded to ~10 km) and whatever you point a source at
 
 ## Quick start
 
-1. Copy this repository to `/opt/panopticon/src` on the host.
-2. Create the env files from [`.env.example`](.env.example). Every site-specific value is an environment
-   variable; nothing identifying is baked in.
-3. Set the database time zone: `ALTER DATABASE panopticon SET panopticon.tz = '<zone>'`.
-4. As root, run `deploy/panopticon-deploy [--install]`. It installs the API, importers and units, applies
-   `sql/schema.sql`, builds the web app and restarts the services.
+On a clean Debian 13 host (Ubuntu 24.04 or newer also works), as root, from a checkout of this repository:
+
+    deploy/panopticon-bootstrap --url https://panopticon.example.com --tz Europe/Berlin --admin you
+
+It installs PostgreSQL with PostGIS and pgvector, Caddy, Python and Node; creates the users and directories;
+writes `/etc/panopticon/*.env` (sign-in by a local login page, no model server yet); deploys; and prints a
+first password once. Then put a TLS front in front of `127.0.0.1:8081` (an `http://localhost:8081` address works
+for a try-out). Ask and the digests stay off until you set the `LLM_*` settings. Other sources are configured in
+`/etc/panopticon/site.env` and the secrets folder; see [`.env.example`](.env.example).
+
+To do it by hand, or to upgrade: copy the repository to `/opt/panopticon/src`, create the env files from
+`.env.example`, then run `deploy/panopticon-deploy [--install]` as root. It installs the API, importers and
+units, applies `sql/schema.sql`, builds the web app and restarts the services.
 
 Front end alone: `cd web && npm ci && npm run dev` (point `PANOPTICON_URL` / `PANOPTICON_COOKIE` in
 `web/.env.local` at a live API).

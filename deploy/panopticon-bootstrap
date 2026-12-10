@@ -16,6 +16,8 @@
 # are kept. Not done here: a model server (Ask and digests stay off until LLM_* are set), Immich, Paperless and
 # the other sources (see .env.example), and TLS (put a TLS front in front of 127.0.0.1:8081).
 set -euo pipefail
+umask 022
+export LANG=C.UTF-8 LC_ALL=C.UTF-8
 
 url=http://localhost:8081
 tz=UTC
@@ -80,12 +82,13 @@ PANOPTICON_HOST=$host
 EOF
 fi
 if [ ! -e /etc/panopticon/panopticon.env ]; then
-  umask 027
   ask_pw=$(openssl rand -hex 24)
-  cat > /etc/panopticon/panopticon.env <<EOF
+  ( umask 027   # in a subshell: a restrictive umask must not leak into the venv and files made later
+    cat > /etc/panopticon/panopticon.env <<EOF
 SESSION_SECRET=$(openssl rand -hex 32)
 ASK_PG_DSN=host=127.0.0.1 dbname=panopticon user=panopticon_ask password=$ask_pw
 EOF
+  )
   new_ask_pw=$ask_pw
 fi
 chgrp portal /etc/panopticon/site.env /etc/panopticon/panopticon.env
