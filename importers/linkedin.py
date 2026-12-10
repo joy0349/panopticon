@@ -64,7 +64,7 @@ def find(zf: zipfile.ZipFile, base: str) -> str | None:
 
 def read_member(zf: zipfile.ZipFile, base: str) -> list[dict]:
     member = find(zf, base)
-    return list(read_rows(zf.read(member))) if member else []
+    return list(read_rows(parsers.read_member(zf, member))) if member else []
 
 
 def clear_winner(counts: Counter) -> str | None:

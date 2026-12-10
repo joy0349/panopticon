@@ -8,7 +8,7 @@ POST /api/ask/threads/{thread_id}
 GET /api/auth/callback
 GET /api/auth/login
 POST /api/auth/login
-GET /api/auth/logout
+POST /api/auth/logout
 GET /api/auth/verify
 GET /api/day
 GET /api/devices

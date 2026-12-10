@@ -15,6 +15,7 @@ The Android app (`clients/android`) has its own `versionName`.
 - `SECURITY.md`, `CONTRIBUTING.md`, issue and pull request templates.
 - Security: the login throttle and the activity log use the address uvicorn derives from the trusted proxy, not the
   client-supplied `X-Forwarded-For`.
+- Security: API answers carry `nosniff`, `Referrer-Policy` and `X-Frame-Options` by default; sign-out is now `POST /api/auth/logout` (a link can no longer sign you out; the web app handles this); export archives refuse a file over 512 MB unpacked or a compression ratio over 200 (`parsers.read_member`).
 - Fix: accent colour swatch ring was clipped in Settings.
 
 ## 0.1.0 - 2026-12-10

@@ -43,6 +43,15 @@ const SettingsPage = lazy(() => import("./pages/Settings"));
 
 const THEMES: [ThemeMode, string][] = [["system", "Match system"], ["light", "Light"], ["dark", "Dark"], ["darker", "Darker"]];
 
+/** Signing out is a POST (a link must not be able to do it); a plain form submit lets the server redirect, even to the OIDC provider. */
+function signOut() {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = "/api/auth/logout";
+  document.body.appendChild(form);
+  form.submit();
+}
+
 export function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [searching, setSearching] = useState(false);
@@ -121,7 +130,7 @@ export function App() {
           <MenuItem key={mode} text={label} roleStructure="listoption" selected={themeMode === mode} onClick={() => setThemeMode(mode)} />
         ))}
       </MenuItem>
-      <MenuItem icon="log-out" text="Sign out" href="/api/auth/logout" />
+      <MenuItem icon="log-out" text="Sign out" onClick={signOut} />
     </Menu>
   );
 

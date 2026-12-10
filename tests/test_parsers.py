@@ -124,5 +124,26 @@ class SurrogateReferences(unittest.TestCase):
         self.assertEqual(rows[0][1]["body"], "hi 😀 ")
 
 
+class ArchiveLimits(unittest.TestCase):
+    def make(self, data: bytes, name="a.csv"):
+        import io
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr(name, data)
+        return zipfile.ZipFile(io.BytesIO(buf.getvalue()))
+
+    def test_normal_member_reads(self):
+        self.assertEqual(parsers.read_member(self.make(b"a,b\n1,2\n"), "a.csv"), b"a,b\n1,2\n")
+
+    def test_too_big_is_refused(self):
+        with self.assertRaises(ValueError):
+            parsers.read_member(self.make(b"x" * 5000), "a.csv", limit=1000)
+
+    def test_zip_bomb_ratio_is_refused(self):
+        with self.assertRaises(ValueError):
+            parsers.read_member(self.make(b"\0" * (20 * 1024 * 1024)), "a.csv")
+
+
 if __name__ == "__main__":
     unittest.main()

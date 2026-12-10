@@ -105,6 +105,10 @@ async def require_session(request: Request, call_next):
             return JSONResponse({"error": "cross-origin request refused"}, status_code=403)
     response = await call_next(request)
     if path.startswith("/api/"):
+        # defaults for every API answer; a route that sets its own value (documents, thumbnails) keeps it
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         # the sign-in itself has the user only after the callback has run
         user = current_user(request)
         if user:
@@ -208,17 +212,22 @@ async def callback(request: Request):
     return RedirectResponse(request.session.pop("next", "/"), status_code=302)
 
 
-@app.get("/api/auth/logout")
+@app.post("/api/auth/logout")
 async def logout(request: Request):
+    """POST only: a link or image on another page must not be able to sign the person out. The same-origin check
+    is done by the Origin test below (browsers send Origin on every form POST)."""
+    origin = request.headers.get("Origin")
+    if origin and origin != PUBLIC_URL:
+        raise HTTPException(403, "cross-origin request refused")
     id_token = request.session.get("id_token")
     request.session.clear()
     if AUTH_MODE != "oidc":
-        return RedirectResponse("/", status_code=302)
+        return RedirectResponse("/", status_code=303)
     meta = await oauth.oidc.load_server_metadata()
     end = meta.get("end_session_endpoint")
     if end and id_token:
-        return RedirectResponse(f"{end}?id_token_hint={id_token}", status_code=302)
-    return RedirectResponse("/", status_code=302)
+        return RedirectResponse(f"{end}?id_token_hint={id_token}", status_code=303)
+    return RedirectResponse("/", status_code=303)
 
 
 @app.get("/api/auth/verify")

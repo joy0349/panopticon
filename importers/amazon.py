@@ -114,7 +114,7 @@ def export(path, name) -> Iterator[tuple[str | None, object]]:
             if not members:
                 raise ValueError("this does not look like an Amazon data archive (no order history file)")
             for member in members:
-                rows = list(read_rows(zf.read(member)))
+                rows = list(read_rows(parsers.read_member(zf, member)))
                 if rows and not is_order_header(rows[0]):
                     continue  # e.g. a refund or cancellation sheet with other columns
                 yield member.rsplit("/", 1)[-1], (lambda rows=rows: purchase_rows(rows))

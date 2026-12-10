@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import xml.etree.ElementTree as ET
+import zipfile
 from collections.abc import Iterator
 
 LATLNG_RE = re.compile(r"(-?\d+(?:\.\d+)?)\s*°?\s*,\s*(-?\d+(?:\.\d+)?)")
@@ -309,3 +310,19 @@ def owntracks(payload: dict) -> dict | None:
         "speed_mps": vel / 3.6 if vel is not None and vel >= 0 else None,
         "battery_pct": int(batt) if batt is not None and 0 <= batt <= 100 else None,
     }
+
+
+# ---------- archives ----------
+MAX_MEMBER_BYTES = 512 * 1024 * 1024  # one file inside an export, after unpacking
+MAX_RATIO = 200                       # unpacked / packed: above this it is a zip bomb, not an export
+
+
+def read_member(zf: zipfile.ZipFile, member: str | zipfile.ZipInfo, limit: int = MAX_MEMBER_BYTES) -> bytes:
+    """`zf.read` with limits: refuses a member that unpacks past `limit` bytes or compresses suspiciously well.
+    Raises ValueError. (The size in the header is what zipfile enforces while reading, so checking it is enough.)"""
+    info = member if isinstance(member, zipfile.ZipInfo) else zf.getinfo(member)
+    if info.file_size > limit:
+        raise ValueError(f"{info.filename}: {info.file_size // 2**20} MB unpacked is over the {limit // 2**20} MB limit")
+    if info.file_size > 1024 * 1024 and info.file_size > MAX_RATIO * max(info.compress_size, 1):
+        raise ValueError(f"{info.filename}: compression ratio is implausibly high")
+    return zf.read(info)
