@@ -6,6 +6,7 @@ The app is imported in a subprocess because other tests replace `fastapi` with a
 """
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import unittest
@@ -27,7 +28,9 @@ def current_routes() -> str:
     out = subprocess.run([sys.executable, "-c", PROBE, str(ROOT)], capture_output=True, text=True, env=env, timeout=120)
     if out.returncode:
         raise RuntimeError(out.stderr[-2000:])
-    return out.stdout.strip() + "\n"
+    # app import may log startup noise (e.g. a failed DB connect) to stdout; keep only "METHOD /path" rows
+    rows = [ln for ln in out.stdout.splitlines() if re.fullmatch(r"[A-Z]+ /\S*", ln)]
+    return "\n".join(rows) + "\n"
 
 
 class Surface(unittest.TestCase):

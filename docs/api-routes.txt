@@ -1,4 +1,3 @@
-ask: could not clear old turns: ConnectionTimeout
 GET /api/access
 GET /api/ask
 GET /api/ask/threads
