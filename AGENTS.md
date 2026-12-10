@@ -70,7 +70,7 @@ convenience**, then **idempotence**, then features.
 | `ci/`, `.github/` | The checks CI runs (`check_no_skips.py`, `schema_test.sh`, `shellcheck.sh`, `gitleaks.sh`, `smoke.sh`, `fresh_install_check.py`), workflows, Dependabot |
 | `deploy/migrations/` | One-off host migrations, run by hand before `panopticon-deploy` (see the `Upgrade` lines in CHANGELOG.md) |
 | `deploy/panopticon-bootstrap` | Clean Debian host to a working install; safe to run again |
-| `docs/` | `SOURCES.md` (per-source data, secrets and Ask visibility: update it with every source), `API.md` (ingest contract, pinned by `tests/test_ingest_contract.py`), `api-routes.txt` (route snapshot: regenerate with `python tests/test_api_surface.py --write`) |
+| `docs/` | `SOURCES.md` (per-source data, secrets and Ask visibility: update it with every source), `OPERATIONS.md` (requirements, backup, restore, upgrade, troubleshooting), `API.md` (ingest contract, pinned by `tests/test_ingest_contract.py`), `api-routes.txt` (route snapshot: regenerate with `python tests/test_api_surface.py --write`) |
 | `tests/` | `unittest`, stdlib only, synthetic data |
 
 ## 4. Architectural decisions and why

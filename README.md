@@ -12,6 +12,7 @@ database you run, with a private AI that answers questions from your own records
 ![Self-hosted](https://img.shields.io/badge/self--hosted-no%20cloud-2ea44f.svg)
 
 [Quick start](#quick-start) ·
+[Operating it](docs/OPERATIONS.md) ·
 [Features](#features) ·
 [Sources](docs/SOURCES.md) ·
 [Architecture](ARCHITECTURE.md) ·
@@ -176,6 +177,7 @@ Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
 | Read | For |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The data flow, sign-in modes, secret storage, and where everything lives on the host (paths, users, units) |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Requirements, backup, restore, upgrade and troubleshooting |
 | [docs/SOURCES.md](docs/SOURCES.md) | Every source: how it arrives, what is stored, whether Ask can see it |
 | [docs/API.md](docs/API.md) | The device ingest contract (`api-routes.txt` pins the route list) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Checks to run before a pull request |
