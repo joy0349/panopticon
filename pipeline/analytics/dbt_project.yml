@@ -8,7 +8,7 @@ macro-paths: [macros]
 seed-paths: [seeds]
 
 vars:
-  home_tz: "{{ env_var('HOME_TZ', 'UTC') }}"      # used when a record carries no time zone
+  home_tz: "{{ env_var('DEFAULT_TZ', 'UTC') }}"      # used when a record carries no time zone
   silver_dir: /srv/local/silver
   min_plausible_date: "1990-01-01"
   transfer_window_days: 3

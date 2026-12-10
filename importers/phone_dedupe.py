@@ -10,7 +10,6 @@ from __future__ import annotations
 import bisect
 import datetime as dt
 import os
-import re
 import sys
 
 UTC = dt.timezone.utc

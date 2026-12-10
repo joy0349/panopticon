@@ -14,7 +14,7 @@ import documents
 
 OUTBOX = pathlib.Path(os.environ.get("MAILDOCS_OUTBOX", "/srv/local/maildocs"))
 USER = os.environ.get("PAPERLESS_USER", "admin")
-ZONE = os.environ.get("LOCAL_TZ", "UTC")
+ZONE = os.environ.get("DEFAULT_TZ", "UTC")
 AT_ONCE = int(os.environ.get("MAILDOCS_AT_ONCE", "50"))  # in Paperless's queue at any time
 TAG = "Email"
 GIVE_UP = dt.timedelta(days=2)

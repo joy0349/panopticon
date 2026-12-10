@@ -1,0 +1,3 @@
+# Extra packages the test suite needs so that nothing is skipped (api/requirements.* are installed too).
+tzdata
+pyarrow

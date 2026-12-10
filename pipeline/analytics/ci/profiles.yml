@@ -1,0 +1,8 @@
+# Profile for `dbt parse` in CI: no database file, no Immich attach.
+panopticon:
+  target: ci
+  outputs:
+    ci:
+      type: duckdb
+      path: ":memory:"
+      threads: 1

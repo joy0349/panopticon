@@ -1,6 +1,5 @@
 """Discord data package importer, with a small synthetic package."""
 import datetime as dt
-import io
 import json
 import os
 import sys

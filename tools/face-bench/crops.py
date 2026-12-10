@@ -7,7 +7,7 @@ import importlib.util
 import sys
 import types
 
-import cv2
+import cv2  # noqa: F401  (fails early if OpenCV is missing)
 import numpy as np
 import onnxruntime as ort
 from PIL import Image

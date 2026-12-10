@@ -146,6 +146,7 @@ systemctl enable -q panopticon-api.service panopticon-router.path panopticon-rou
 systemctl restart panopticon-api.service
 systemctl start panopticon-router.path panopticon-router.timer panopticon-faces.timer panopticon-analyze.timer panopticon-visits.timer panopticon-digest.timer panopticon-ticktick.timer panopticon-pull@jellyfin.timer panopticon-pull@openwebui.timer panopticon-net-tailscale.timer panopticon-net-authentik.timer panopticon-net-gateway.timer panopticon-weather.timer panopticon-receipts.timer panopticon-docread.timer panopticon-meaning.timer panopticon-drive.timer panopticon-spotify.timer panopticon-phone.timer panopticon-maildocs.timer panopticon-maildocs-send.timer
 # the Caddyfile takes its host names from the same file the caddy service reads (drop-in caddy.service.d/site.conf)
+# shellcheck source=/dev/null
 (set -a; . <(grep -E '^(PANOPTICON_HOST|AUTHENTIK_UPSTREAM|PAPERLESS_ORIGIN)=' /etc/panopticon/site.env); caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null)
 systemctl restart caddy
 systemctl is-active panopticon-api caddy panopticon-router.path panopticon-router.timer

@@ -39,7 +39,7 @@ class Context(unittest.TestCase):
 
     def test_pictures_only(self):
         self.assertTrue(social_faces.is_picture("media/other/b.WEBP"))
-        self.assertFalse(social_faces.is_picture(f"x/messages/stickers_used/s.png"))
+        self.assertFalse(social_faces.is_picture("x/messages/stickers_used/s.png"))
         self.assertFalse(social_faces.is_picture(f"{INBOX}/message_1.json"))
 
 

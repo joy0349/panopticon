@@ -60,7 +60,7 @@ services:
       PAPERLESS_ENABLE_HTTP_REMOTE_USER_API: "true"
       PAPERLESS_DISABLE_REGULAR_LOGIN: "true"
       PAPERLESS_LOGOUT_REDIRECT_URL: ${PANOPTICON_ORIGIN:?set in .env}/
-      PAPERLESS_TIME_ZONE: ${TZ_NAME:-UTC}
+      PAPERLESS_TIME_ZONE: ${DEFAULT_TZ:-UTC}
       PAPERLESS_OCR_LANGUAGE: eng
       # US dates in the text (11/04 is 4 November). Dates in file names are api/docread.py's job:
       # PAPERLESS_FILENAME_DATE_ORDER=YMD misses YYYYMMDD and reads 12-05-24 as 2012.

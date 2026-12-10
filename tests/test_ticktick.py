@@ -2,7 +2,6 @@ import datetime as dt
 import pathlib
 import sys
 import unittest
-import zoneinfo
 
 root = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root / "importers"), str(root / "api")]

@@ -24,7 +24,7 @@ import asktools
 import llm
 import meaning
 import people
-from asktools import SOURCES
+from asktools import SOURCES  # noqa: F401  (re-exported: tests and callers use ask.SOURCES)
 
 TZ = os.environ.get("DEFAULT_TZ", "UTC")
 MAIL_PARTS = os.environ.get("MAIL_PARTS", "/srv/personal-data/bronze/proton-mail/parsed/part-*.parquet")

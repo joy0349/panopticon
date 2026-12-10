@@ -1,0 +1,11 @@
+target-version = "py312"
+line-length = 140
+extend-exclude = ["web", "clients"]
+
+[lint]
+# Errors and unused code only; the codebase predates a formatter, so style rules stay off.
+select = ["E9", "F"]
+ignore = ["E402"]  # modules extend sys.path before importing siblings
+
+[lint.per-file-ignores]
+"tests/*" = ["F401"]
