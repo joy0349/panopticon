@@ -353,6 +353,8 @@ class Search:
     def measures(self) -> list[dict]:
         out = []
         for metric in self.plan["measures"]:
+            if metric.startswith("hinge_"):  # Hinge numbers are not for the model (see sql/schema.sql, ask.daily)
+                continue
             end = self.plan["to"] or today()
             start = self.plan["from"] or end - dt.timedelta(days=90)
             rows = [(r["day"], r["value"]) for r in self.conn.execute(

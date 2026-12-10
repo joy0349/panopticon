@@ -43,6 +43,14 @@ METRICS = {
     "mail_sent": ("emails sent", "", "mail sent", True, 5),
     "mail_received": ("emails received", "", "mail", True, 20),
     "discord_sent": ("Discord sent", "", "discord", True, 30),
+    "hinge_likes": ("Hinge likes sent", "", "hinge", True, 5),
+    "hinge_skips": ("Hinge passes", "", "hinge", True, 30),
+    "hinge_blocks": ("Hinge blocks", "", "hinge", True, 3),
+    "hinge_sent": ("Hinge messages sent", "", "hinge", True, 10),
+    "hinge_received": ("Hinge messages received", "", "hinge", True, 10),
+    "hinge_chats": ("Hinge new conversations", "", "hinge", True, 2),
+    "hinge_like_rate": ("Hinge like rate (90 days)", "%", "hinge", False, 3),
+    "hinge_chat_rate": ("Hinge conversations per like (90 days)", "%", "hinge", False, 5),
     # Instagram
     "instagram_sent": ("IG messages sent", "", "instagram", True, 30),
     "instagram_received": ("IG messages received", "", "instagram", True, 40),
@@ -86,6 +94,8 @@ ANALYTICS_ONLY = frozenset((
     "ig_likes", "ig_story_likes", "ig_saves", "ig_posts", "ig_comments", "ig_follows",
     "ig_followers", "calls_n", "maps_lookups", "gemini_prompts",
     "spotify_plays", "purchases", "temp_low",
+    "hinge_likes", "hinge_skips", "hinge_blocks", "hinge_sent", "hinge_received", "hinge_chats",
+    "hinge_like_rate", "hinge_chat_rate",
 ))
 
 MIN_SHARED = 60     # days two measures must share before they are compared

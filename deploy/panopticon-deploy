@@ -23,6 +23,7 @@ install -m 755 "$src/importers/run.py" /opt/panopticon/importers/run.py
 install -m 644 "$src/importers/takeout.py" /opt/panopticon/importers/takeout.py
 install -m 644 "$src/importers/meta.py" /opt/panopticon/importers/meta.py
 install -m 644 "$src/importers/discord.py" /opt/panopticon/importers/discord.py
+install -m 644 "$src/importers/hinge.py" /opt/panopticon/importers/hinge.py
 install -m 644 "$src/importers/linkedin.py" /opt/panopticon/importers/linkedin.py
 install -m 644 "$src/importers/amazon.py" /opt/panopticon/importers/amazon.py
 install -m 755 "$src/importers/netsources.py" /opt/panopticon/importers/netsources.py

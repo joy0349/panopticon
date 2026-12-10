@@ -36,3 +36,7 @@ List them with `systemctl list-timers 'panopticon-*'`.
 
 Every environment variable is declared in `deploy/settings.py`; `.env.example` is generated from it, and
 `python deploy/settings.py check [dir]` validates the env files in a directory (default `/etc/panopticon`).
+
+## Fresh host
+
+`deploy/panopticon-bootstrap` creates everything above on a clean Debian 13 / Ubuntu 24.04+ host (users `collector`, `analytics`, `portal`; `/srv/personal-data` with the `.panopticon-mounted` sentinel; `/srv/local`; the env files) and then runs `panopticon-deploy --install`. It is safe to run again: existing env files are kept.

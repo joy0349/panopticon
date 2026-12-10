@@ -735,6 +735,23 @@ grant select, insert, update on mail_documents to collector;
 grant select, insert on mail_documents_read to collector;
 grant select, update on mail_documents to portal;
 
+-- ---------- Hinge export (importers/hinge.py) ----------
+-- One row per like, pass, block, rose, message sent or received, and one `chat` per conversation at its first message.
+-- Times only: no text, names or ids. Deliberately not in any ask view, not in messages, people or the embeddings.
+create table if not exists hinge_events (
+  id          bigserial primary key,
+  ts          timestamptz not null,
+  kind        text not null,                -- like | skip | block | rose | sent | received | chat
+  account     text not null default '',
+  dedupe      bytea not null,
+  manifest_id bigint references manifest(id),
+  unique (account, dedupe)
+);
+create index if not exists hinge_events_ts on hinge_events (ts);
+grant select on hinge_events to portal;
+grant select, insert on hinge_events to collector;
+grant usage on sequence hinge_events_id_seq to collector;
+
 -- ---------- Discord data package (importers/discord.py) ----------
 -- one row per channel the package names: who a DM is with, which server a channel belongs to
 create table if not exists discord_channels (
@@ -848,7 +865,8 @@ create view ask.tasks as
          (due_at at time zone coalesce(current_setting('panopticon.tz', true), 'UTC'))::date as due_date, tags, repeats
   from tasks where gone_at is null;
 
-create view ask.daily as select metric, day, value from daily_series;
+-- Hinge numbers stay out of what the model can read (the portal's Analytics page still shows them)
+create view ask.daily as select metric, day, value from daily_series where metric not like 'hinge\_%';
 
 create view ask.visits as
   select v.id, v.start_ts, v.end_ts, (v.start_ts at time zone coalesce(current_setting('panopticon.tz', true), 'UTC'))::date as local_date,

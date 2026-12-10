@@ -63,6 +63,13 @@ def is_amazon(members: list[str]) -> bool:
     return any("retail.orderhistory" in m.lower() or m.rsplit("/", 1)[-1].lower() == "order history.csv" for m in members)
 
 
+def is_hinge(members: list[str]) -> bool:
+    """Hinge's "Download my data" archive: one folder per record type, each with a CSV of the same name. The profile
+    history plus a likes, skips or chat file. Checked after ZIP_RULES, so a bigger export keeps its own kind."""
+    names = {m.rsplit("/", 1)[-1].lower() for m in members}
+    return "user_history.csv" in names and bool(names & {"match_likes.csv", "match_skips.csv", "chat_message.csv"})
+
+
 def is_amazon_report(head: bytes) -> bool:
     """The older single-file "Order History Report" CSV: Order ID and Order Date beside a Title or Product Name column."""
     first = head.decode("utf-8-sig", "replace").splitlines()[:1]
@@ -86,6 +93,8 @@ def classify(path: pathlib.Path) -> str:
             return "linkedin"
         if is_amazon(members):
             return "amazon"
+        if is_hinge(members):
+            return "hinge"
         return "zip-unknown"
     if name.endswith((".tgz", ".tar.gz", ".tar")):
         # a gzip tar has no index; reading a 50 GB part just to list it is too slow

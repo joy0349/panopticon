@@ -71,6 +71,7 @@ const GROUPS: [string, string[]][] = [
   ["Sleep and body", ["sleep", "energy", "heart", "oxygen", "temperature", "body"]],
   ["Messages, calls and mail", ["texts", "calls", "mail", "mail sent", "discord"]],
   ["Instagram", ["instagram", "reels", "instagram activity"]],
+  ["Hinge", ["hinge"]],
   ["Screen and media", ["screen", "browsing", "ai chats", "watching", "music", "photos"]],
   ["Money and tasks", ["spend", "tasks"]],
   ["Weather", ["weather"]],

@@ -14,6 +14,7 @@ EXPORTS = (
     ("Samsung Health (Download personal data)", ("samsung-health",), 3),
     ("Spotify", ("spotify",), 12),
     ("Discord", ("discord",), 12),
+    ("Hinge", ("hinge",), 12),
     ("LinkedIn", ("linkedin",), 6),
     ("Amazon orders", ("amazon",), 12),
     ("Telegram", ("telegram",), 12),

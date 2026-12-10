@@ -124,6 +124,10 @@ const GUIDES: Record<string, Guide> = {
     summary: "Discord's 'Request all of my Data' package.",
     steps: ["In Discord open User Settings → Data & Privacy → Request all of my Data.", "Click the link in the email when it arrives.", UPLOAD],
   },
+  "upload:hinge": {
+    summary: "Hinge's 'Download my data' export (counts of likes, passes and chats only).",
+    steps: ["In Hinge open Settings → Account → Download my data and request it.", "Download the ZIP from the email Hinge sends.", UPLOAD],
+  },
   "upload:linkedin": {
     summary: "LinkedIn's data archive.",
     steps: ["On LinkedIn open Settings & Privacy → Data privacy → Get a copy of your data.", "Choose the larger archive if you want messages and connections, then request it.", "Download the ZIP from the email.", UPLOAD],

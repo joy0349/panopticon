@@ -475,6 +475,29 @@ def sleep_stages(rows) -> dict:
     return out
 
 
+HINGE_WINDOW = 90   # days a rate looks back
+HINGE_ENOUGH = 10   # a rate needs at least this many in the denominator
+
+
+def hinge_rates(series: dict) -> dict:
+    """Two trailing-window percentages from the daily counts: likes among likes and passes, and new conversations per
+    like. Only the days the window holds, and only once the denominator is big enough to mean something."""
+    out: dict = {"hinge_like_rate": {}, "hinge_chat_rate": {}}
+    days = sorted(set(series.get("hinge_likes", {})) | set(series.get("hinge_skips", {})))
+    if not days:
+        return out
+    day, end = days[0], days[-1]
+    while day <= end:
+        window = [day - dt.timedelta(days=n) for n in range(HINGE_WINDOW)]
+        total = {m: sum(series.get(m, {}).get(d, 0) for d in window) for m in ("hinge_likes", "hinge_skips", "hinge_chats")}
+        if total["hinge_likes"] + total["hinge_skips"] >= HINGE_ENOUGH:
+            out["hinge_like_rate"][day] = 100 * total["hinge_likes"] / (total["hinge_likes"] + total["hinge_skips"])
+        if total["hinge_likes"] >= HINGE_ENOUGH:
+            out["hinge_chat_rate"][day] = 100 * total["hinge_chats"] / total["hinge_likes"]
+        day += dt.timedelta(days=1)
+    return out
+
+
 def database_series(conn) -> dict:
     day = "(ts at time zone %(tz)s)::date"
     args = {"tz": TZ}
@@ -550,6 +573,11 @@ def database_series(conn) -> dict:
                           ("instagram_sent", "channel = 'instagram' and direction = 'out'"),
                           ("discord_sent", "channel = 'discord' and direction = 'out'")):
         out[metric] = query(f"select {day}, count(*) from messages where {where} group by 1")
+    for metric, kind in (("hinge_likes", "like"), ("hinge_skips", "skip"), ("hinge_blocks", "block"),
+                         ("hinge_sent", "sent"), ("hinge_received", "received"), ("hinge_chats", "chat")):
+        out[metric] = dict(conn.execute(f"select {day}, count(*) from hinge_events where kind = %(k)s group by 1",
+                                        {**args, "k": kind}).fetchall())
+    out.update(hinge_rates(out))
     exports = [p for (p,) in conn.execute(
         "select stored_path from manifest where kind = 'meta-instagram' and status = 'imported' and stored_path is not null")]
     out["reels_scrolled"] = reels_per_day(conn.execute(

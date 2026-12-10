@@ -9,6 +9,9 @@ The Android app (`clients/android`) has its own `versionName`.
 
 ## Unreleased
 
+- Hinge export importer (`importers/hinge.py`, kind `hinge`): times only of likes, passes, blocks, roses, messages sent and received, and new conversations, in their own `hinge_events` table. No text, names or ids are read. Hinge series and two 90-day rates (like rate, conversations per like) show on Analytics; they are not in any Ask view (`ask.daily` filters `hinge_%`), not in People and not in the insights or digests.
+- `deploy/panopticon-bootstrap`: one command turns a clean Debian 13 host into a working install (PostgreSQL with PostGIS and pgvector, Caddy, Python, Node, users, directories, env files, first admin user). `ci/fresh_install_check.py` signs in against it as a stranger would.
+
 - Device tokens can be limited to what they may send (`location`, `phone`, `health`, `activity`): pick them on the Devices page or pass `scopes` to `POST /api/devices`. Existing tokens keep working unchanged (no limit). Schema: `devices.scopes` (additive).
 - API refusals (401, 403) now carry the same security headers as every other answer.
 - `ci/smoke.sh` boots the API in CI and checks that strangers are refused; the duplicate `api/llm.py` is gone (the deploy installs `importers/llm.py` for both).

@@ -23,6 +23,7 @@ import psycopg
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "router"))
 import discord  # noqa: E402
 import amazon  # noqa: E402
+import hinge  # noqa: E402
 import linkedin  # noqa: E402
 import meta  # noqa: E402
 import parsers  # noqa: E402
@@ -46,6 +47,10 @@ VISIT_SQL = (
     "(%(start_ts)s, %(end_ts)s, case when %(lat)s::float8 is null then null else "
     "ST_SetSRID(ST_MakePoint(%(lon)s::float8, %(lat)s::float8), 4326)::geography end, "
     "%(place_id)s, %(label)s, 'google-timeline', %(manifest_id)s) on conflict do nothing"
+)
+HINGE_SQL = (
+    "insert into hinge_events (ts, kind, account, dedupe, manifest_id) values "
+    "(%(ts)s, %(kind)s, %(account)s, %(dedupe)s, %(manifest_id)s) on conflict do nothing"
 )
 MESSAGE_SQL = (
     "insert into messages (ts, channel, direction, address, contact, body, source, dedupe, manifest_id) values "
@@ -115,13 +120,14 @@ DISCORD_CHANNEL_SQL = (
     "coalesce(excluded.guild_name, discord_channels.guild_name), coalesce(excluded.other_id, discord_channels.other_id), "
     "coalesce(excluded.other_name, discord_channels.other_name))"
 )
-SQL = {"discord_channel": DISCORD_CHANNEL_SQL, "connection": CONNECTION_SQL, "point": POINT_SQL, "visit": VISIT_SQL, "message": MESSAGE_SQL, "call": CALL_SQL,
+SQL = {"hinge_event": HINGE_SQL, "discord_channel": DISCORD_CHANNEL_SQL, "connection": CONNECTION_SQL, "point": POINT_SQL, "visit": VISIT_SQL, "message": MESSAGE_SQL, "call": CALL_SQL,
        "activity": ACTIVITY_SQL, "event": EVENT_SQL, "contact": CONTACT_SQL, "email": EMAIL_SQL,
        "metric": METRIC_SQL, "health": HEALTH_SQL, "purchase": PURCHASE_SQL}
 NOUNS = {"point": "location points", "visit": "visits", "message": "messages", "call": "calls",
          "activity": "activity entries", "event": "calendar events", "contact": "contacts",
          "email": "emails", "metric": "daily health values", "connection": "connections",
-         "health": "health samples", "discord_channel": "Discord channels", "purchase": "purchases"}
+         "health": "health samples", "discord_channel": "Discord channels", "purchase": "purchases",
+         "hinge_event": "Hinge events"}
 DEFAULTS = {"accuracy_m": None, "altitude_m": None, "speed_mps": None}
 # parsers that predate several sources per table leave `source` out
 SOURCES = {"email": "gmail", "message": "sms-backup", "activity": "google", "contact": "google", "call": "sms-backup",
@@ -241,6 +247,7 @@ def pst_account(path, name) -> str | None:
 
 IMPORTERS = {
     "discord": discord_export,
+    "hinge": lambda path, name: hinge.export(path, name),
     "linkedin": lambda path, name: linkedin.export(path, name),
     "amazon": lambda path, name: amazon.export(path, name),
     "meta-instagram": instagram,
