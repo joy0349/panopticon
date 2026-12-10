@@ -138,10 +138,9 @@ app.add_middleware(
 def safe_next(value: str | None) -> str:
     # only same-site relative paths: no scheme, no host, no "//host", no backslash, and no control characters
     # (browsers drop a tab or newline inside a URL, so "/<tab>/host" would otherwise become "//host")
-    if value and value.isprintable() and value.startswith("/") and not value.startswith("//") and "\\" not in value:
-        parts = urllib.parse.urlsplit(value)
-        if not parts.scheme and not parts.netloc:
-            return value
+    if (value and value.isprintable() and value.startswith("/") and not value.startswith("//") and "\\" not in value
+            and not urllib.parse.urlsplit(value).netloc and not urllib.parse.urlsplit(value).scheme):
+        return value
     return "/"
 
 
