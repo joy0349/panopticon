@@ -161,3 +161,10 @@ def main(argv: list[str] | None = None) -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def client_address(request) -> str:
+    """The caller's address for throttling and the activity log. uvicorn runs with --proxy-headers and trusts
+    only the local reverse proxy, so `request.client.host` is already the real client; reading X-Forwarded-For
+    here would let a caller choose its own address (and so dodge the per-address login throttle)."""
+    return request.client.host if getattr(request, "client", None) else "?"

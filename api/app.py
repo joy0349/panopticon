@@ -110,7 +110,7 @@ async def require_session(request: Request, call_next):
         if user:
             await run_in_threadpool(extras.record, PG_DSN, user.get("username") or "?", request.method, path,
                                     "" if path.startswith("/api/auth/") else request.url.query, response.status_code,
-                                    request.headers.get("X-Forwarded-For", ""))
+                                    localauth.client_address(request))
     return response
 
 
@@ -164,7 +164,7 @@ async def login_submit(request: Request):
     if not secrets.compare_digest(form.get("csrf", "").encode(), str(request.session.get("csrf", "-")).encode()):
         return login_form(request, next_url, "The page expired. Try again.", 400)
     username = form.get("username", "").strip()[:100]
-    address = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or (request.client.host if request.client else "?"))
+    address = localauth.client_address(request)
     ukey = username.lower()
     wait = max(localauth.by_user.wait(ukey), localauth.by_address.wait(address))
     if wait:

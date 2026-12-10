@@ -7,6 +7,16 @@ fixes and docs. Every entry that needs action has an **Upgrade** line. The schem
 
 The Android app (`clients/android`) has its own `versionName`.
 
+## Unreleased
+
+- Settings registry (`deploy/settings.py`); `.env.example` is generated from it. **Upgrade:** removed `LOCAL_TZ`,
+  `HOME_TZ`, `TZ_NAME` (use `DEFAULT_TZ`), `JELLYFIN_TOKEN`, the extra TickTick names and `LLM_EMBED_SIZE`.
+- CI workflows, route snapshot (`docs/api-routes.txt`), ingest contract test, `docs/API.md`, `docs/LAYOUT.md`.
+- `SECURITY.md`, `CONTRIBUTING.md`, issue and pull request templates.
+- Security: the login throttle and the activity log use the address uvicorn derives from the trusted proxy, not the
+  client-supplied `X-Forwarded-For`.
+- Fix: accent colour swatch ring was clipped in Settings.
+
 ## 0.1.0 - 2026-12-10
 
 First public release.

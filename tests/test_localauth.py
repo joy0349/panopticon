@@ -59,5 +59,13 @@ class Page(unittest.TestCase):
         self.assertIn('action="/api/auth/login"', page)
 
 
+class ClientAddress(unittest.TestCase):
+    def test_a_forwarded_for_header_cannot_choose_the_address(self):
+        from types import SimpleNamespace as NS
+        req = NS(client=NS(host="203.0.113.7"), headers={"X-Forwarded-For": "198.51.100.1"})
+        self.assertEqual(localauth.client_address(req), "203.0.113.7")
+        self.assertEqual(localauth.client_address(NS(client=None, headers={})), "?")
+
+
 if __name__ == "__main__":
     unittest.main()
