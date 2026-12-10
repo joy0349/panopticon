@@ -403,6 +403,16 @@ export interface MapData {
   thumbnails: boolean;
 }
 
+export interface MapPlace {
+  place: string | null; // set on places worked out from the location track
+  label: string | null;
+  visits: number;
+  hours: number;
+  last: string;
+  lat: number;
+  lon: number;
+}
+
 export interface FaceExample {
   asset: string;
   date: string;

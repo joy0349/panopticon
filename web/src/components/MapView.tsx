@@ -4,7 +4,7 @@ import { layers, namedFlavor } from "@protomaps/basemaps";
 import maplibregl from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import { useEffect, useRef } from "react";
-import type { MapData } from "../api";
+import type { MapData, MapPlace } from "../api";
 import { inImmich } from "../immich";
 import { useTheme, type Theme } from "../theme";
 
@@ -74,8 +74,16 @@ export interface Overlay {
   onPick: (key: string) => void;
 }
 
+/** Every place for review: named ones carry their name on the map, unnamed ones are hollow rings. */
+export interface PlaceLayer {
+  places: MapPlace[]; // already filtered
+  selected: MapPlace | null;
+  onPick: (p: MapPlace) => void;
+}
+
 interface Props {
   data: MapData | null;
+  placeLayer?: PlaceLayer;
   thumbnails: boolean;
   /** the map zooms to fit when this changes, and otherwise stays where the viewer left it */
   range: string;
@@ -96,12 +104,12 @@ function pinElement(): HTMLElement {
 const RECENT = 30 * 60_000; // events this close to the cursor are drawn larger
 
 // the map draws on a canvas and cannot read CSS variables, so its colours are spelled out per theme
-const INK: Record<Theme, { track: string; point: string; visit: string; photo: string; latest: string; edge: string; ring: string }> = {
-  dark: { track: "#4c90f0", point: "#8abbff", visit: "#ec9a3c", photo: "#32a467", latest: "#e76a6e", edge: "#1c2127", ring: "#ffffff" },
-  light: { track: "#2d72d2", point: "#215db0", visit: "#c87619", photo: "#238551", latest: "#cd4246", edge: "#ffffff", ring: "#ffffff" },
+const INK: Record<Theme, { track: string; point: string; visit: string; photo: string; latest: string; edge: string; ring: string; unnamed: string; text: string }> = {
+  dark: { unnamed: "#fbd065", text: "#f6f7f9", track: "#4c90f0", point: "#8abbff", visit: "#ec9a3c", photo: "#32a467", latest: "#e76a6e", edge: "#1c2127", ring: "#ffffff" },
+  light: { unnamed: "#c99765", text: "#1c2127", track: "#2d72d2", point: "#215db0", visit: "#c87619", photo: "#238551", latest: "#cd4246", edge: "#ffffff", ring: "#ffffff" },
 };
 
-export default function MapView({ data, thumbnails, range, follow, overlay }: Props) {
+export default function MapView({ data, placeLayer, thumbnails, range, follow, overlay }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
@@ -121,6 +129,27 @@ export default function MapView({ data, thumbnails, range, follow, overlay }: Pr
   // where the viewer left the map, kept when a change of theme draws it again
   const camera = useRef<{ center: maplibregl.LngLatLike; zoom: number } | null>(null);
 
+  const shown = useRef<MapPlace | null>(null);
+  const pl = useRef(placeLayer);
+  pl.current = placeLayer;
+
+  const drawPlaces = () => {
+    const m = map.current;
+    const l = pl.current;
+    if (!m || !ready.current) return;
+    const set = (name: string, value: FC) => (m.getSource(name) as maplibregl.GeoJSONSource).setData(value);
+    const on = !!l;
+    const mark = (p: MapPlace) => point(p.lon, p.lat, { i: p.place ?? `${p.lat},${p.lon}`, name: p.label ?? "", visits: p.visits });
+    set("places-named", fc(on ? l.places.filter((p) => p.label).map(mark) : []));
+    set("places-unnamed", fc(on ? l.places.filter((p) => !p.label).map(mark) : []));
+    set("places-picked", fc(l?.selected ? [point(l.selected.lon, l.selected.lat)] : []));
+    // the day's own visit dots would double every place
+    m.setLayoutProperty("visits", "visibility", on ? "none" : "visible");
+    const was = shown.current;
+    shown.current = l?.selected ?? null;
+    if (l?.selected && l.selected !== was) m.easeTo({ center: [l.selected.lon, l.selected.lat], zoom: Math.max(m.getZoom(), 15), duration: 500 });
+  };
+
   const drawOverlay = () => {
     const m = map.current;
     const o = over.current;
@@ -136,7 +165,7 @@ export default function MapView({ data, thumbnails, range, follow, overlay }: Pr
       mark.getElement().setAttribute("aria-label", `Location, ${o.pin.label}`);
     } else pin.current?.remove();
     // while replaying, the markers stand for visits and photos, and the whole track fades behind the played part
-    m.setLayoutProperty("visits", "visibility", replay ? "none" : "visible");
+    m.setLayoutProperty("visits", "visibility", replay || pl.current ? "none" : "visible");
     m.setLayoutProperty("photos", "visibility", replay ? "none" : "visible");
     m.setPaintProperty("tracks", "line-opacity", replay ? 0.3 : 1);
     if (o.selected && focused.current !== o.focus) {
@@ -203,7 +232,7 @@ export default function MapView({ data, thumbnails, range, follow, overlay }: Pr
     });
 
     m.on("load", () => {
-      for (const name of ["tracks", "points", "visits", "photos", "latest", "played", "events"]) {
+      for (const name of ["tracks", "points", "visits", "photos", "latest", "played", "events", "places-named", "places-unnamed", "places-picked"]) {
         m.addSource(name, { type: "geojson", data: fc([]) });
       }
       m.addLayer({ id: "tracks", type: "line", source: "tracks", paint: { "line-color": ink.track, "line-width": 2.5 } });
@@ -217,6 +246,24 @@ export default function MapView({ data, thumbnails, range, follow, overlay }: Pr
         "circle-color": ["get", "color"],
         "circle-opacity": ["case", ["==", ["get", "recent"], 1], 1, 0.6],
         "circle-stroke-width": 1, "circle-stroke-color": ink.edge } });
+      m.addLayer({ id: "places-unnamed", type: "circle", source: "places-unnamed", paint: {
+        "circle-radius": 7, "circle-color": ink.unnamed, "circle-opacity": 0.15, "circle-stroke-width": 2, "circle-stroke-color": ink.unnamed } });
+      m.addLayer({ id: "places-named", type: "circle", source: "places-named", paint: {
+        "circle-radius": 7, "circle-color": ink.visit, "circle-stroke-width": 1.5, "circle-stroke-color": ink.edge } });
+      m.addLayer({ id: "places-names", type: "symbol", source: "places-named", layout: {
+        "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
+        paint: { "text-color": ink.text, "text-halo-color": ink.edge, "text-halo-width": 1.5 } });
+      m.addLayer({ id: "places-picked", type: "circle", source: "places-picked", paint: {
+        "circle-radius": 13, "circle-color": ink.latest, "circle-opacity": 0, "circle-stroke-width": 3, "circle-stroke-color": ink.latest } });
+      for (const id of ["places-named", "places-unnamed"]) {
+        m.on("click", id, (e) => {
+          const key = e.features?.[0]?.properties?.i;
+          const hit = pl.current?.places.find((p) => (p.place ?? `${p.lat},${p.lon}`) === key);
+          if (hit) pl.current?.onPick(hit);
+        });
+        m.on("mouseenter", id, () => (m.getCanvas().style.cursor = "pointer"));
+        m.on("mouseleave", id, () => (m.getCanvas().style.cursor = ""));
+      }
       m.on("click", "events", (e) => {
         const key = e.features?.[0]?.properties?.key;
         if (key) over.current?.onPick(String(key));
@@ -247,6 +294,7 @@ export default function MapView({ data, thumbnails, range, follow, overlay }: Pr
       });
       ready.current = true;
       draw();
+      drawPlaces();
     });
     return () => {
       // drawn again for a new theme: stay where the viewer was instead of fitting the data again
@@ -262,6 +310,7 @@ export default function MapView({ data, thumbnails, range, follow, overlay }: Pr
 
   useEffect(draw, [data, follow]);
   useEffect(drawOverlay, [overlay]);
+  useEffect(drawPlaces, [placeLayer]);
 
   return <div ref={el} className="pn-map" />;
 }

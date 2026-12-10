@@ -95,7 +95,7 @@ function SourcesTable() {
             <tbody>
               {data.filter((s) => s.group === g).map((s) => (
                 <tr key={s.id}>
-                  <td className="pn-s-name">{s.name}<SourceGuideButton source={s} /></td>
+                  <td className="pn-s-name"><div className="pn-s-namebox"><span className="pn-ellipsis" title={s.name}>{s.name}</span><SourceGuideButton source={s} /></div></td>
                   <td className="pn-s-data">
                     {STATE[s.state].intent ? <Tag minimal intent={STATE[s.state].intent}>{STATE[s.state].text}</Tag> : <span className={s.state === "unknown" ? "pn-muted" : undefined}>{STATE[s.state].text}</span>}
                     {s.note && <span className="pn-s-note pn-meta" title={s.note}>{s.note}</span>}

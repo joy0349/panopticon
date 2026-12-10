@@ -323,6 +323,24 @@ def register(app: FastAPI, current_user, gold_db: str, pg_dsn: str) -> None:
             "order by timestamp_utc limit 20000", [d1, d2])
         return {"stamp": stamp, "points": rows, "visits": visits, "latest": latest, "photos": photos, "thumbnails": bool(IMMICH_API_KEY)}
 
+    @app.get("/api/map/places")
+    def map_places():
+        """Every place ever visited, named or not, for reviewing on the map. Places worked out from the
+        track are grouped by their id, imported visits by position (about 100 m)."""
+        with pg() as conn:
+            rows = conn.execute(
+                "with v as (select source, place_id, start_ts, end_ts, geom, "
+                "case when source = 'derived' then label else coalesce((select n.name from place_names n "
+                "where ST_DWithin(n.geom, visits.geom, 200) order by ST_Distance(n.geom, visits.geom) limit 1), label) end as label "
+                "from visits where geom is not null) "
+                "select max(case when source = 'derived' then place_id end) as place, max(label) as label, "
+                "count(*) as visits, round((sum(extract(epoch from end_ts - start_ts)) / 3600)::numeric, 1)::float8 as hours, "
+                "max(end_ts) as last, avg(ST_Y(geom::geometry)) as lat, avg(ST_X(geom::geometry)) as lon "
+                "from v group by case when source = 'derived' and place_id is not null then 'p:' || place_id "
+                "else 'c:' || round(ST_Y(geom::geometry)::numeric, 3) || ',' || round(ST_X(geom::geometry)::numeric, 3) end "
+                "order by 3 desc limit 5000").fetchall()
+        return {"places": rows}
+
     # ----- Immich thumbnails (read-only key, never exposed to the browser) -----
     @app.get("/api/photos/{asset_id}/thumb")
     async def thumb(asset_id: uuid.UUID, size: str = "thumbnail"):

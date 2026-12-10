@@ -46,6 +46,7 @@ POST /api/ingest/phone
 GET /api/insights
 POST /api/insights/dismiss
 GET /api/map
+GET /api/map/places
 GET /api/map/stamp
 GET /api/me
 GET /api/overview

@@ -9,6 +9,9 @@ The Android app (`clients/android`) has its own `versionName`.
 
 ## Unreleased
 
+- Map: "Review places" lists every place ever visited, named or not (`GET /api/map/places`), shows them on the map (names as labels, unnamed as hollow rings), filters and searches them, and names them in place.
+- Sources page: the ? icon stays whole when a source name is long.
+
 - The host's old `life` names become `panopticon` names: `/opt/life` to `/opt/panopticon-pipeline`, `/etc/life/identity.env` to `/etc/panopticon/identity.env`, `/var/lib/life` to `/var/lib/panopticon`, `life.duckdb` to `panopticon.duckdb`, the `.life-mounted` marker to `.panopticon-mounted`, the `life-*` scripts and units to `panopticon-*`, the dbt project and profile to `panopticon`, and `LIFE_BIN`, `LIFE_LOCK`, `LIFE_STATUS` to `PANOPTICON_*`.
   **Upgrade:** run `deploy/migrations/0001-rename-life.sh` (dry run first, then `--apply`) as root on the host before `panopticon-deploy`. It keeps the old names until you run `--finish`, and `--rollback` undoes it.
 - `schema.sql` adds `panopticon_meta`; the deploy records the release in it and `GET /api/version` returns it as `deployed`.
