@@ -16,7 +16,7 @@ UTC = dt.timezone.utc
 class Reading(unittest.TestCase):
     def test_token_names(self):
         self.assertIsNone(ticktick.token({"TICKTICK_API_TOKEN": " "}))
-        self.assertEqual(ticktick.token({"TICKTICK_API_KEY": "abc\n"}), "abc")
+        self.assertEqual(ticktick.token({"TICKTICK_API_TOKEN": "abc\n"}), "abc")
 
     def test_dates(self):
         self.assertEqual(ticktick.when("2019-11-13T03:00:00+0000"), dt.datetime(2019, 11, 13, 3, tzinfo=UTC))

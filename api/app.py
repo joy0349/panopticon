@@ -59,7 +59,7 @@ ALLOWED_GROUPS = {g for g in os.environ.get("ALLOWED_GROUPS", "").split(",") if 
 SESSION_HOURS = int(os.environ.get("SESSION_HOURS", "12"))
 GOLD_DB = os.environ.get("GOLD_DB", "/srv/local/gold/life.duckdb")
 INBOX = pathlib.Path(os.environ.get("INBOX", "/srv/personal-data/bronze/inbox"))
-MAX_UPLOAD = int(os.environ.get("MAX_UPLOAD_BYTES", str(200 * 1024**3)))
+MAX_UPLOAD = int(os.environ.get("MAX_UPLOAD_BYTES") or 200 * 1024**3)  # blank means the default
 LAST_RUN = pathlib.Path(os.environ.get("LAST_RUN_FILE", "/var/lib/life/last-run.txt"))
 TRIGGER = pathlib.Path(os.environ.get("ROUTER_TRIGGER", "/var/lib/panopticon/trigger/upload-done"))
 PG_DSN = os.environ.get("PG_DSN", "dbname=panopticon")

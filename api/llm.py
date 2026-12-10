@@ -16,7 +16,7 @@ LOCAL_HOSTS = {h.strip() for h in os.environ.get("LLM_ALLOWED_HOSTS", "").split(
 MODEL = os.environ.get("LLM_MODEL", "qwen3-30b-a3b")        # digest, receipts, document reading
 ASK_MODEL = os.environ.get("LLM_ASK_MODEL", "qwen4-35b-a3b")  # the model Ask talks to (tool calls)
 EMBED_MODEL = os.environ.get("LLM_EMBED_MODEL", "bge-m3")
-EMBED_SIZE = int(os.environ.get("LLM_EMBED_SIZE", "1024"))
+EMBED_SIZE = 1024  # the database columns are vector(1024); a model with another size is refused
 # Optional second, faster Ask model the page may offer; empty means Ask has only ASK_MODEL.
 ASK_FAST_MODEL = os.environ.get("LLM_ASK_FAST_MODEL", "")
 ASK_MODELS = (ASK_MODEL, ASK_FAST_MODEL) if ASK_FAST_MODEL else (ASK_MODEL,)

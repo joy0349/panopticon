@@ -88,7 +88,7 @@ def main() -> int:
     import psycopg
 
     with psycopg.connect(pull.PG_DSN, autocommit=True) as conn:
-        key, user = pull.secret("JELLYFIN_API_KEY", "JELLYFIN_TOKEN"), pull.secret("JELLYFIN_USER_ID")
+        key, user = pull.secret("JELLYFIN_API_KEY"), pull.secret("JELLYFIN_USER_ID")
         if not key or not user:
             pull.note(conn, "jellyfin", False, "waiting for JELLYFIN_API_KEY and JELLYFIN_USER_ID in Infisical "
                       "(secrets store, folder /jellyfin)")

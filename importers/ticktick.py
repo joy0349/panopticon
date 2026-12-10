@@ -18,7 +18,7 @@ import urllib.request
 
 PG_DSN = os.environ.get("PG_DSN", "dbname=panopticon")
 BASE = "https://api.ticktick.com/open/v1"
-TOKEN_NAMES = ("TICKTICK_API_TOKEN", "TICKTICK_API_KEY", "TICKTICK_TOKEN", "TICKTICK_ACCESS_TOKEN")
+TOKEN_NAMES = ("TICKTICK_API_TOKEN",)
 FIRST_DAY = dt.datetime(2013, 1, 1, tzinfo=dt.timezone.utc)  # TickTick's first year
 OVERLAP = dt.timedelta(days=21)  # completions are re-read this far back: late phone syncs, edits
 PAGE = 200
