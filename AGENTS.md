@@ -35,7 +35,8 @@ convenience**, then **idempotence**, then features.
    keys; never rely on "run once".
 8. **Unknown beats wrong.** When an importer cannot tell whose export it is, or a value looks implausible, store
    nothing or `NULL` rather than guess.
-9. **Run the leak scan and tests before proposing a push** (section 8). The repository is public.
+9. **Web and session safety.** Sign-out is `POST`; state-changing routes check `Origin`; the caller's address is `localauth.client_address(request)` (never read `X-Forwarded-For` yourself); a file read out of an export archive goes through `parsers.read_member`; an upload belongs to the user who started it.
+10. **Run the leak scan and tests before proposing a push** (section 8). The repository is public.
 
 ## 3. Repository map
 

@@ -72,6 +72,7 @@ const STATE: Record<Source["state"], { text: string; intent?: Intent }> = {
 /** Every source in one list: whether it holds data, whether it arrives by itself, and when it last did. */
 function SourcesTable() {
   const { data, error, reload } = useLoad<Source[]>("/api/sources");
+  const { data: build } = useLoad<{ version: string }>("/api/version");
   if (error) return <Failed error={error} title="Sources unavailable" retry={reload} />;
   if (!data) return <Loading />;
   const withData = data.filter((s) => s.state === "ok" || s.state === "due").length;
@@ -82,6 +83,7 @@ function SourcesTable() {
         <Stat label="Sources with data" value={`${withData} of ${data.length}`} />
         <Stat label="Automatic" value={`${data.filter((s) => s.automatic).length} of ${data.length}`} />
         <Stat label="Need attention" value={attention || "None"} tone={attention ? "danger" : undefined} />
+        {build && <Stat label="Version" value={build.version} />}
       </Stats>
       {GROUPS.map((g) => (
         <Block key={g} title={g} meta={data.filter((s) => s.group === g).length}>

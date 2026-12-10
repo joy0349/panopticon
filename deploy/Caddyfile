@@ -56,6 +56,9 @@ http://{$PANOPTICON_HOST:localhost}:8081 {
 			header Referrer-Policy "no-referrer"
 			header X-Content-Type-Options "nosniff"
 			header X-Frame-Options "DENY"
+			# Report-only for now: violations show in the browser console without breaking the page (the map uses blob:
+			# workers and data: images). Rename to Content-Security-Policy once a week of use shows none.
+			header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 			# self-hosted basemap (pmtiles range requests, fonts, sprites)
 			handle_path /tiles/* {
 				root * /srv/local/tiles

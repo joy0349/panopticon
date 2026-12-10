@@ -7,7 +7,11 @@ fixes and docs. Every entry that needs action has an **Upgrade** line. The schem
 
 The Android app (`clients/android`) has its own `versionName`.
 
-## Unreleased
+## 0.9.0 - 2026-12-10
+
+Release candidate for 1.0.0.
+
+**Upgrade:** remove `LOCAL_TZ`, `HOME_TZ` and `TZ_NAME` from your env files (`DEFAULT_TZ` replaces them) and run `python deploy/settings.py check /etc/panopticon`; reload Caddy's config (the app now sends a report-only Content-Security-Policy); API links to `GET /api/auth/logout` no longer work, sign-out is a POST.
 
 - Settings registry (`deploy/settings.py`); `.env.example` is generated from it. **Upgrade:** removed `LOCAL_TZ`,
   `HOME_TZ`, `TZ_NAME` (use `DEFAULT_TZ`), `JELLYFIN_TOKEN`, the extra TickTick names and `LLM_EMBED_SIZE`.
@@ -18,6 +22,7 @@ The Android app (`clients/android`) has its own `versionName`.
 - Security: API answers carry `nosniff`, `Referrer-Policy` and `X-Frame-Options` by default; sign-out is now `POST /api/auth/logout` (a link can no longer sign you out; the web app handles this); export archives refuse a file over 512 MB unpacked or a compression ratio over 200 (`parsers.read_member`).
 - Security: an upload can only be continued, read or cancelled by the user who started it, and half-sent uploads older than 7 days are removed when a new upload starts.
 - `GET /api/version` (signed-in) returns the deployed version; the deploy installs `VERSION`.
+- Sources page shows the deployed version. The portal sends a report-only Content-Security-Policy (see `deploy/Caddyfile`).
 - Fix: accent colour swatch ring was clipped in Settings.
 
 ## 0.1.0 - 2026-12-10

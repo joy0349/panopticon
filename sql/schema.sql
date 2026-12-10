@@ -784,7 +784,7 @@ do $$ begin
   if not exists (select from pg_roles where rolname = 'panopticon_ask') then
     create role panopticon_ask login nosuperuser nocreatedb nocreaterole noinherit connection limit 4;
   end if;
-end $$;  -- the password is set by hand (see CLUSTER_OPERATIONS.md), never kept here
+end $$;  -- the operator sets the password by hand (ALTER ROLE panopticon_ask PASSWORD ...), never kept here
 alter role panopticon_ask set default_transaction_read_only = on;
 alter role panopticon_ask set statement_timeout = '20s';
 alter role panopticon_ask set search_path = ask, pg_catalog;
