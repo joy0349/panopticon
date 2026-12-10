@@ -9,6 +9,8 @@ The Android app (`clients/android`) has its own `versionName`.
 
 ## Unreleased
 
+- Sources: "last update" for sources read from the analytics store (mail, bank, photos) is shown in your time zone, not as UTC, and "today" follows your calendar day. The pipeline panel names the failed steps instead of a blank "Last failure".
+
 - Sources: the Instagram (Dropbox) row counts every file ever taken, not only those still in Dropbox. Once an export is imported the Dropbox copy is deleted, which used to make the row read "no data, never".
 
 - Map: "Review places" lists every place ever visited, named or not (`GET /api/map/places`), shows them on the map (names as labels, unnamed as hollow rings), filters and searches them, and names them in place.

@@ -2,6 +2,7 @@ import { Intent, Tab, Tabs, Tag } from "@blueprintjs/core";
 import { useSearchParams } from "react-router-dom";
 import { type Overview, type Source } from "../api";
 import { dateTime, plural } from "../format";
+import { partsOf } from "../zone";
 import { DATA_TABS, dataTab } from "../nav";
 import { SourceGuideButton } from "../components/SourceGuide";
 import { Block, DataTable, Failed, Loading, PageHeader, Stat, Stats } from "../components/ui";
@@ -24,7 +25,7 @@ function PipelinePanel() {
       <Stats className="pn-gap-below-lg">
         <Stat label="Nightly import" value={p.state === "ok" ? "Healthy" : p.state === "unknown" ? "Unknown" : "Failing"} tone={p.state === "ok" || p.state === "unknown" ? undefined : "danger"} />
         <Stat label="Last finished" value={p.finished ? dateTime(p.finished) : "never"} />
-        {p.failed && <Stat label="Last failure" value={dateTime(p.failed)} tone="danger" />}
+        {p.failed && p.failed !== "none" && <Stat label="Failed steps" value={p.failed} tone="danger" />}
         <Stat label="Steps" value={steps.length ? `${steps.length - failing} of ${steps.length} ok` : "—"} tone={failing ? "danger" : undefined} />
       </Stats>
       <div className="pn-split">
@@ -57,6 +58,15 @@ function PipelinePanel() {
       </div>
     </>
   );
+}
+
+/** "today" by the calendar in the chosen zone, not by 24 hours since: an update from 11 PM is "1 day ago" the next morning. */
+function calendarAgo(last: string, hours: number | null): string {
+  const bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(last); // a day, not an instant: the same in every zone
+  const a = bare ? { y: +bare[1], m: +bare[2], d: +bare[3] } : partsOf(Date.parse(last));
+  const b = partsOf(Date.now());
+  const n = Number.isNaN(a.y) ? (hours ?? 0) : Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86_400_000);
+  return n <= 0 ? "today" : `${plural(n, "day")} ago`;
 }
 
 const GROUPS = ["Sent by your devices", "Fetched on a schedule", "Exports you upload"];
@@ -103,7 +113,7 @@ function SourcesTable() {
                   <td className="pn-s-auto">{s.automatic ? "Yes" : "No"}</td>
                   <td className="pn-muted pn-s-how">{s.how}</td>
                   <td className="pn-s-when">
-                    {s.last ? <>{dateTime(s.last)} <span className="pn-muted pn-s-ago">· {s.ago_days === 0 ? "today" : `${plural(s.ago_days ?? 0, "day")} ago`}</span></> : <span className="pn-muted">never</span>}
+                    {s.last ? <>{dateTime(s.last)} <span className="pn-muted pn-s-ago">· {calendarAgo(s.last, s.ago_days)}</span></> : <span className="pn-muted">never</span>}
                   </td>
                   <td className="pn-num pn-s-n">{s.records?.toLocaleString() ?? "—"}</td>
                 </tr>

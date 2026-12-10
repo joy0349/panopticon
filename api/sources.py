@@ -52,6 +52,14 @@ SOURCES = (
 )
 
 
+def _utc(v):
+    """A timestamp the browser can place: DuckDB hands back UTC times without a zone, which it would read
+    as its own local time and show unconverted."""
+    if isinstance(v, dt.datetime) and v.tzinfo is None:
+        return v.replace(tzinfo=dt.timezone.utc)
+    return v
+
+
 def _ago(now: dt.datetime, then):
     if then is None:
         return None
@@ -76,14 +84,14 @@ def collect(pg_conn, duck_conn, now: dt.datetime) -> list[dict]:
         if conn is not None:
             try:
                 records, last = conn.execute(sql).fetchone()
-                row["records"], row["last"] = int(records or 0), last
+                row["records"], row["last"] = int(records or 0), _utc(last)
             except Exception as exc:
                 if db == "pg":
                     pg_conn.rollback()
                 row["note"] = f"could not be read ({type(exc).__name__})"
         if sync_name and sync_name in sync:
             ok, ran, good, detail = sync[sync_name]
-            row["last"] = good or row["last"]
+            row["last"] = _utc(good or row["last"])
             if not ok:
                 row["state"], row["note"] = "failing", detail
         if row["state"] != "failing" and row["records"] is not None:
@@ -101,7 +109,7 @@ def manual(rows: dict, files: dict, now: dt.datetime) -> list[dict]:
         n = sum(files.get(k, 0) for k in kinds)
         out.append({"id": kinds[0], "name": item["label"], "group": MANUAL, "automatic": False,
                     "how": f"upload an export, due every {item['every_months']} months", "records": n,
-                    "last": item["last"], "ago_days": item["days"], "overdue": item["overdue"],
+                    "last": _utc(item["last"]), "ago_days": item["days"], "overdue": item["overdue"],
                     "state": "empty" if not n else "due" if item["overdue"] else "ok", "note": None})
     return out
 

@@ -91,3 +91,13 @@ class Manual(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Zones(unittest.TestCase):
+    def test_a_zoneless_timestamp_is_taken_as_utc(self):
+        import datetime as dt
+        naive = dt.datetime(2026, 12, 10, 14, 30, 11)
+        self.assertEqual(sources._utc(naive).isoformat(), "2026-12-10T14:30:11+00:00")
+        aware = dt.datetime(2026, 12, 10, 9, 30, tzinfo=dt.timezone(dt.timedelta(hours=-5)))
+        self.assertIs(sources._utc(aware), aware)
+        self.assertIsNone(sources._utc(None))
