@@ -69,9 +69,13 @@ apply() {
   else say "nothing to do"; fi
   echo "== 7. dbt project, profile and collectors from the repository (no deletions)"
   if [ -d "$R/opt/panopticon-pipeline" ]; then
-    for d in analytics collectors; do
-      [ -d "$SRC/pipeline/$d" ] && run cp -a "$SRC/pipeline/$d/." "$R/opt/panopticon-pipeline/$d/"
-    done
+    # the live profiles.yml holds this site's connection details: never overwritten, only its profile name follows the project's
+    if [ -d "$SRC/pipeline/analytics" ]; then
+      run bash -c "tar -C '$SRC/pipeline/analytics' --exclude=profiles.yml -cf - . | tar -C '$R/opt/panopticon-pipeline/analytics' -xf -"
+      [ ! -f "$R/opt/panopticon-pipeline/analytics/profiles.yml" ] || ! grep -q '^life:' "$R/opt/panopticon-pipeline/analytics/profiles.yml" \
+        || run sed -i 's/^life:/panopticon:/' "$R/opt/panopticon-pipeline/analytics/profiles.yml"
+    fi
+    [ ! -d "$SRC/pipeline/collectors" ] || run cp -a "$SRC/pipeline/collectors/." "$R/opt/panopticon-pipeline/collectors/"
   fi
   echo "== 8. site.env: keep using the existing Immich role, and follow the new file names"
   se="$R/etc/panopticon/site.env"
