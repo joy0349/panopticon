@@ -26,8 +26,14 @@ apply-twice)
   # the roles the portal runs as must exist
   $PSQL -d panopticon -tA -c "select rolname from pg_roles where rolname in ('collector','portal','panopticon_ask') order by 1" | tee /tmp/roles.txt
   [ "$(wc -l < /tmp/roles.txt)" = 3 ]
-  $PSQL -d panopticon -tA -c "select table_name || '.' || column_name || ' ' || data_type from information_schema.columns where table_schema = 'ask' order by 1" > "${ASK_SURFACE_OUT:-/tmp/ask-surface.txt}"
-  echo "ask surface: $(wc -l < "${ASK_SURFACE_OUT:-/tmp/ask-surface.txt}") columns"
+  # the ask views are what the model may read; their columns are part of the public surface (sql/ask-surface.txt).
+  # Refresh the snapshot with ASK_SURFACE_OUT=sql/ask-surface.txt after a deliberate change.
+  out=${ASK_SURFACE_OUT:-$(mktemp)}
+  $PSQL -d panopticon -tA -c "select s from (select table_name || '.' || column_name || ' ' || data_type as s from information_schema.columns where table_schema = 'ask') t order by s collate \"C\"" > "$out"
+  echo "ask surface: $(wc -l < "$out") columns"
+  if [ -z "${ASK_SURFACE_OUT:-}" ]; then
+    diff -u sql/ask-surface.txt "$out" || { echo "the ask views changed: review, then refresh sql/ask-surface.txt" >&2; exit 1; }
+  fi
   ;;
 *) echo "usage: $0 start|apply-twice" >&2; exit 2;;
 esac

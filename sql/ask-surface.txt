@@ -1,0 +1,155 @@
+ai_messages.chat_id text
+ai_messages.chat_title text
+ai_messages.content text
+ai_messages.local_date date
+ai_messages.message_id text
+ai_messages.model text
+ai_messages.role text
+ai_messages.ts timestamp with time zone
+calendar.all_day boolean
+calendar.calendar text
+calendar.description text
+calendar.end_ts timestamp with time zone
+calendar.id bigint
+calendar.local_date date
+calendar.location text
+calendar.rrule text
+calendar.start_ts timestamp with time zone
+calendar.summary text
+calls.address text
+calls.contact text
+calls.direction text
+calls.duration_s integer
+calls.id bigint
+calls.local_date date
+calls.person_id bigint
+calls.ts timestamp with time zone
+daily.day date
+daily.metric text
+daily.value double precision
+digests.narrative text
+digests.week_start date
+doc_fields.doc_id integer
+doc_fields.fields jsonb
+doc_fields.modified text
+doc_fields.read_at timestamp with time zone
+doc_fields.title text
+emails.attachments integer
+emails.body text
+emails.direction text
+emails.from_addr text
+emails.from_name text
+emails.id bigint
+emails.labels ARRAY
+emails.local_date date
+emails.person_id bigint
+emails.subject text
+emails.to_addrs ARRAY
+emails.ts timestamp with time zone
+health.data jsonb
+health.device text
+health.end_ts timestamp with time zone
+health.local_date date
+health.start_ts timestamp with time zone
+health.type text
+health.unit text
+health.value double precision
+insights.body text
+insights.day date
+insights.key text
+insights.kind text
+insights.score double precision
+insights.title text
+messages.address text
+messages.body text
+messages.channel text
+messages.contact text
+messages.direction text
+messages.id bigint
+messages.local_date date
+messages.person_id bigint
+messages.ts timestamp with time zone
+notifications.app text
+notifications.body text
+notifications.id bigint
+notifications.kind text
+notifications.local_date date
+notifications.title text
+notifications.ts timestamp with time zone
+people.email_items numeric
+people.first_ts timestamp with time zone
+people.id bigint
+people.instagram_items numeric
+people.is_self boolean
+people.last_ts timestamp with time zone
+people.name text
+people.phone_items numeric
+people.photo_items numeric
+people.recent_30 bigint
+people.recent_365 bigint
+people.recent_90 bigint
+receipts.id bigint
+receipts.items ARRAY
+receipts.local_date date
+receipts.merchant text
+receipts.subject text
+receipts.total numeric
+screen.app text
+screen.device text
+screen.kind text
+screen.local_date date
+screen.minutes numeric
+screen.start_ts timestamp with time zone
+screen.title text
+tasks.completed_at timestamp with time zone
+tasks.completed_date date
+tasks.content text
+tasks.due_at timestamp with time zone
+tasks.due_date date
+tasks.id text
+tasks.priority integer
+tasks.project text
+tasks.repeats text
+tasks.start_at timestamp with time zone
+tasks.status text
+tasks.tags ARRAY
+tasks.title text
+trips.days_seen integer
+trips.end_day date
+trips.km_from_usual integer
+trips.ongoing boolean
+trips.places text
+trips.start_day date
+visits.end_ts timestamp with time zone
+visits.hours numeric
+visits.id bigint
+visits.lat double precision
+visits.local_date date
+visits.lon double precision
+visits.place text
+visits.place_id text
+visits.start_ts timestamp with time zone
+watched.episode integer
+watched.finished boolean
+watched.item_id text
+watched.kind text
+watched.local_date date
+watched.played_at timestamp with time zone
+watched.runtime_min numeric
+watched.season integer
+watched.series text
+watched.title text
+watched.watched_min numeric
+weather.code integer
+weather.high_f real
+weather.local_date date
+weather.low_f real
+weather.rain_in real
+weather.sun_h real
+web.detail text
+web.id bigint
+web.local_date date
+web.product text
+web.title text
+web.ts timestamp with time zone
+web.url text
