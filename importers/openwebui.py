@@ -18,7 +18,7 @@ import urllib.parse
 import pull
 
 BASE = os.environ.get("OPENWEBUI_URL", "http://127.0.0.1:8080")
-ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
+ID_RE = re.compile(r"[A-Za-z0-9_-]{1,100}")
 MAX_PAGES = 2000
 
 
@@ -62,7 +62,7 @@ def listing(get) -> dict:
         got = get("/api/v1/chats/list", page=page, include_pinned="true", include_folders="true", status="all")
         if not isinstance(got, list):
             raise pull.Refused("Open WebUI gave an unexpected chat list")
-        new = {c["id"]: int(c.get("updated_at") or 0) for c in got if ID_RE.match(str(c.get("id") or "")) and c["id"] not in out}
+        new = {c["id"]: int(c.get("updated_at") or 0) for c in got if ID_RE.fullmatch(str(c.get("id") or "")) and c["id"] not in out}
         if not new:
             return out
         out.update(new)

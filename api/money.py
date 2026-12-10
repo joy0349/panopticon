@@ -22,7 +22,7 @@ LEDGER = ("select txn_key, account_id, timestamp_utc, local_date, amount::double
 def payee_key(payee: str | None, description: str | None = None) -> str:
     """One name per payee: store numbers, card references and dates left out."""
     text = (payee or description or "").lower()
-    text = re.sub(r"\S*\d\S*", " ", text)
+    text = " ".join(word for word in text.split() if not any(c.isdigit() for c in word))  # no regex: "\S*\d\S*" is quadratic
     return " ".join(re.sub(r"[^a-z&' .-]", " ", text).split())[:80]
 
 

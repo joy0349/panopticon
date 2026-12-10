@@ -19,7 +19,14 @@ PRIVATE_APPS = re.compile(r"authenticator|authy|aegis|2fa|otp|bitwarden|1passwor
                           r"me\.proton\.android\.pass|proton\.android\.authenticator|dashlane", re.I)
 CODE_WORDS = re.compile(r"\b(code|otp|passcode|pass code|password|verification|verify|one[- ]time|2fa|pin|sign[- ]?in|log[- ]?in|security)\b", re.I)
 CODE = re.compile(r"\b(?:[A-Z]-)?\d(?:[ -]?\d){3,7}\b")
-RESET_LINK = re.compile(r"https?://\S*(reset|verify|token|magic|confirm|auth)\S*", re.I)
+# Two steps, not one pattern with two "\S*" around the keywords: that backtracks quadratically on a long link with none.
+LINK = re.compile(r"https?://\S+", re.I)
+LINK_WORDS = re.compile(r"reset|verify|token|magic|confirm|auth", re.I)
+
+
+def hide_links(text: str) -> str:
+    """Links that can sign someone in or reset a password are replaced as a whole."""
+    return LINK.sub(lambda m: "[link hidden]" if LINK_WORDS.search(m.group(0)) else m.group(0), text)
 
 
 def redact(package: str, title: str, text: str) -> tuple[str, str]:
@@ -29,7 +36,7 @@ def redact(package: str, title: str, text: str) -> tuple[str, str]:
     both = f"{title}\n{text}"
     if CODE_WORDS.search(both):
         title, text = CODE.sub("[code hidden]", title), CODE.sub("[code hidden]", text)
-    return RESET_LINK.sub("[link hidden]", title), RESET_LINK.sub("[link hidden]", text)
+    return hide_links(title), hide_links(text)
 
 
 def parse(payload) -> list[dict]:

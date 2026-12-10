@@ -136,9 +136,12 @@ app.add_middleware(
 
 
 def safe_next(value: str | None) -> str:
-    # only same-site relative paths, never "//host" or a scheme
-    if value and value.startswith("/") and not value.startswith("//") and "\\" not in value:
-        return value
+    # only same-site relative paths: no scheme, no host, no "//host", no backslash, and no control characters
+    # (browsers drop a tab or newline inside a URL, so "/<tab>/host" would otherwise become "//host")
+    if value and value.isprintable() and value.startswith("/") and not value.startswith("//") and "\\" not in value:
+        parts = urllib.parse.urlsplit(value)
+        if not parts.scheme and not parts.netloc:
+            return value
     return "/"
 
 
@@ -365,14 +368,23 @@ def poke_router() -> None:
 
 
 # ---------- uploads: minimal tus 1.0.0 (creation, termination) ----------
-ID_RE = re.compile(r"^[0-9a-f]{32}$")
+ID_RE = re.compile(r"[0-9a-f]{32}")  # used with fullmatch: "$" would also accept a trailing newline
+
+
+def _inside(base: pathlib.Path, name: str) -> pathlib.Path:
+    """`base/name`, refusing anything that resolves outside `base` (404, like an unknown upload)."""
+    root = os.path.realpath(base)
+    full = os.path.realpath(os.path.join(root, name))
+    if not full.startswith(root + os.sep):
+        raise HTTPException(404)
+    return pathlib.Path(full)
 
 
 def _paths(upload_id: str) -> tuple[pathlib.Path, pathlib.Path]:
-    if not ID_RE.match(upload_id):
+    if not ID_RE.fullmatch(upload_id):
         raise HTTPException(404)
     base = INBOX / "incoming"
-    return base / f"{upload_id}.part", base / f"{upload_id}.json"
+    return _inside(base, f"{upload_id}.part"), _inside(base, f"{upload_id}.json")
 
 
 def _owned(info: pathlib.Path, request: Request) -> dict:
@@ -471,8 +483,9 @@ async def tus_patch(upload_id: str, request: Request):
             # the router only renames it, which needs directory rights, not file rights
             os.chmod(part, 0o440)
             # metadata first, so the router never sees a data file without it
-            info.rename(done / f"{upload_id}__{meta['filename']}.upload.json")
-            part.rename(done / f"{upload_id}__{meta['filename']}")
+            final = _inside(done, f"{upload_id}__{_safe_name(meta['filename'])}")
+            info.rename(final.with_name(final.name + ".upload.json"))
+            part.rename(final)
         except FileNotFoundError:
             pass  # another request for this upload finished it first
         poke_router()
