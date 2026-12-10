@@ -4,7 +4,7 @@ authlib
 httpx
 itsdangerous
 psycopg[binary]
-duckdb==1.5.6
+duckdb==2.0.1
 ijson
 pillow==13.0.0
 pillow-heif==1.9.0
