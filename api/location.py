@@ -32,6 +32,8 @@ IMMICH_URL = os.environ.get("IMMICH_URL", "").rstrip("/")
 IMMICH_API_KEY = os.environ.get("IMMICH_API_KEY", "")
 DEFAULT_TZ = os.environ.get("DEFAULT_TZ", "UTC")
 MAIL_PARTS = os.environ.get("MAIL_PARTS", "/srv/personal-data/bronze/proton-mail/parsed/part-*.parquet")
+# what a device token can be limited to: the ingest endpoints, one scope each
+DEVICE_SCOPES = ("location", "health", "activity", "phone")
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$")
 MAX_INGEST = 64 * 1024
 
@@ -96,7 +98,7 @@ def register(app: FastAPI, current_user, gold_db: str, pg_dsn: str) -> None:
     def devices():
         with pg() as conn:
             return conn.execute(
-                "select d.id, d.name, d.kind, d.created_at, d.last_seen, "
+                "select d.id, d.name, d.kind, d.scopes, d.created_at, d.last_seen, "
                 "(select count(*) from location_points p where p.device = d.name and p.source='owntracks') as points "
                 "from devices d order by d.name").fetchall()
 
@@ -106,15 +108,20 @@ def register(app: FastAPI, current_user, gold_db: str, pg_dsn: str) -> None:
         name = str(body.get("name", "")).strip()
         if not NAME_RE.match(name):
             raise HTTPException(400, "name: 1-40 letters, digits, space . _ -")
+        scopes = body.get("scopes")
+        if scopes is not None:  # none given: the token may send everything, as before scopes existed
+            if not isinstance(scopes, list) or not scopes or not all(s in DEVICE_SCOPES for s in scopes):
+                raise HTTPException(400, f"scopes: some of {', '.join(DEVICE_SCOPES)}")
+            scopes = sorted(set(scopes))
         token = secrets.token_urlsafe(24)
         try:
             with pg() as conn:
-                conn.execute("insert into devices (name, token_sha256, created_by) values (%s,%s,%s)",
-                             (name, hashlib.sha256(token.encode()).digest(), current_user(request)["username"]))
+                conn.execute("insert into devices (name, token_sha256, created_by, scopes) values (%s,%s,%s,%s)",
+                             (name, hashlib.sha256(token.encode()).digest(), current_user(request)["username"], scopes))
         except psycopg.errors.UniqueViolation:
             raise HTTPException(409, "a device with that name exists")
         # shown once; only the hash is stored
-        return JSONResponse({"name": name, "token": token}, status_code=201, headers={"Cache-Control": "no-store"})
+        return JSONResponse({"name": name, "token": token, "scopes": scopes}, status_code=201, headers={"Cache-Control": "no-store"})
 
     @app.delete("/api/devices/{device_id}")
     def delete_device(device_id: int):
@@ -135,7 +142,7 @@ def register(app: FastAPI, current_user, gold_db: str, pg_dsn: str) -> None:
             return deny
         raw = b""
         with pg() as conn:
-            dev = conn.execute("select id, name from devices where token_sha256=%s",
+            dev = conn.execute("select id, name from devices where token_sha256=%s and (scopes is null or 'location' = any(scopes))",
                                (hashlib.sha256(token.encode()).digest(),)).fetchone()
             if not dev:
                 return deny

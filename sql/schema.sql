@@ -42,6 +42,8 @@ create table if not exists devices (
   created_at   timestamptz not null default now(),
   last_seen    timestamptz
 );
+-- what the token may send (location | health | activity | phone); null: everything, as before scopes existed
+alter table devices add column if not exists scopes text[];
 
 create table if not exists location_points (
   id          bigserial primary key,

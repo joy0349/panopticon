@@ -84,7 +84,7 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md#sign-in).
 
 ## Security notes
 
-* **Language model guard.** Personal data goes into prompts, so `api/llm.py` and `importers/llm.py` refuse any
+* **Language model guard.** Personal data goes into prompts, so `importers/llm.py` (the deploy installs it next to the API too) refuses any
   host not in `LLM_ALLOWED_HOSTS` (required; unset means no model call is made), refuse redirects, and refuse
   to run if the API key can see models other than the configured ones. Do not put an external provider behind
   your model server.

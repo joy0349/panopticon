@@ -18,7 +18,7 @@ Only the latest release and `main` are supported. Fixes are not backported.
 ## Scope
 
 In scope: the API and its authentication and sessions, device-token ingest, file upload and archive handling,
-the language-model guard (`api/llm.py`, `importers/llm.py`), the read-only Ask role, and the deploy scripts.
+the language-model guard (`importers/llm.py`, which the deploy also installs next to the API), the read-only Ask role, and the deploy scripts.
 
 Out of scope: a host that is already compromised, a misconfigured reverse proxy or exposed database, and
 vulnerabilities in third-party software (report those upstream; Dependabot and CodeQL watch the dependencies).

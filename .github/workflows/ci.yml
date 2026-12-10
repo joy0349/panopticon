@@ -25,6 +25,8 @@ jobs:
       - run: ruff check .
       - name: Unit tests (a skipped test fails the build)
         run: python ci/check_no_skips.py
+      - name: Boot the API and check what a stranger sees
+        run: bash ci/smoke.sh
       - name: Pipeline collector tests
         run: bash ci/run_collector_tests.sh
       - name: Known-vulnerability scan of the pinned dependencies

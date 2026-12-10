@@ -16,7 +16,7 @@ convenience**, then **idempotence**, then features.
 1. **Personal data never leaves the machine** except through the guarded model client. Do not add telemetry,
    analytics, CDN scripts, external fonts or third-party calls. The only outbound calls today are the weather
    lookup (position rounded to ~10 km) and whatever a source you configure points at.
-2. **Model calls go through `api/llm.py` / `importers/llm.py`** (the two files are identical; edit both). The
+2. **Model calls go through `importers/llm.py`** (the deploy installs the one file for both the API and the importers). The
    guard is fail-closed: `LLM_ALLOWED_HOSTS` is required and is never derived from `LLM_URL`; redirects are
    refused; the key may see only the configured models. Never call a model with `requests` or `urllib`
    directly, never add an external provider, never loosen the guard to make a test pass.

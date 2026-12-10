@@ -92,23 +92,28 @@ def current_user(request: Request) -> dict | None:
     return user
 
 
+def _harden(response: Response) -> Response:
+    """Defaults for every API answer, refusals included; a route that sets its own value (documents, thumbnails) keeps it."""
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    return response
+
+
 @app.middleware("http")
 async def require_session(request: Request, call_next):
     path = request.url.path
     # /api/ingest/* is for devices: it has no browser session and checks a device token itself
     if path.startswith("/api/") and not path.startswith(("/api/auth/", "/api/ingest/")):
         if current_user(request) is None:
-            return JSONResponse({"error": "unauthenticated"}, status_code=401)
+            return _harden(JSONResponse({"error": "unauthenticated"}, status_code=401))
         # other *.ts.net hosts count as "same site", so SameSite=Lax alone is not enough
         origin = request.headers.get("Origin")
         if request.method not in ("GET", "HEAD", "OPTIONS") and origin and origin != PUBLIC_URL:
-            return JSONResponse({"error": "cross-origin request refused"}, status_code=403)
+            return _harden(JSONResponse({"error": "cross-origin request refused"}, status_code=403))
     response = await call_next(request)
     if path.startswith("/api/"):
-        # defaults for every API answer; a route that sets its own value (documents, thumbnails) keeps it
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("Referrer-Policy", "no-referrer")
-        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        _harden(response)
         # the sign-in itself has the user only after the callback has run
         user = current_user(request)
         if user:

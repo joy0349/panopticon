@@ -1,14 +1,22 @@
-import { Alert, Button, Callout, Code, ControlGroup, Dialog, DialogBody, FormGroup, InputGroup, Intent } from "@blueprintjs/core";
+import { Alert, Button, Callout, Checkbox, Code, ControlGroup, Dialog, DialogBody, FormGroup, InputGroup, Intent } from "@blueprintjs/core";
 import { useState } from "react";
 import { send, type Device } from "../api";
 import { dateTime } from "../format";
 import { Block, DataTable, Empty, Failed, Loading, errorText, failed } from "../components/ui";
 import { useLoad } from "../useLoad";
 
+const SCOPES: { id: string; label: string }[] = [
+  { id: "location", label: "Location (OwnTracks)" },
+  { id: "phone", label: "Phone notifications (Panopticon Link)" },
+  { id: "health", label: "Health" },
+  { id: "activity", label: "Screen time" },
+];
+
 /** The apps that send data in, each with its own token. */
 export function DevicesPanel() {
   const { data: rows, error, reload } = useLoad<Device[]>("/api/devices");
   const [name, setName] = useState("");
+  const [scopes, setScopes] = useState<string[]>(SCOPES.map((s) => s.id));
   const [created, setCreated] = useState<{ name: string; token: string } | null>(null);
   const [removing, setRemoving] = useState<Device | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -16,7 +24,7 @@ export function DevicesPanel() {
   const add = async () => {
     setProblem(null);
     try {
-      setCreated(await send<{ name: string; token: string }>("POST", "/api/devices", { name }));
+      setCreated(await send<{ name: string; token: string }>("POST", "/api/devices", { name, scopes }));
       setName("");
       reload();
     } catch (e) {
@@ -33,8 +41,14 @@ export function DevicesPanel() {
       <FormGroup label="New device" labelFor="device-name" helperText={problem ?? undefined} intent={problem ? Intent.DANGER : Intent.NONE}>
         <ControlGroup>
           <InputGroup id="device-name" placeholder="zfold8" value={name} onValueChange={setName} onKeyDown={(e) => e.key === "Enter" && name.trim() && add()} />
-          <Button intent={Intent.PRIMARY} text="Create token" disabled={!name.trim()} onClick={add} />
+          <Button intent={Intent.PRIMARY} text="Create token" disabled={!name.trim() || !scopes.length} onClick={add} />
         </ControlGroup>
+      </FormGroup>
+      <FormGroup label="The token may send" helperText="A token that leaks can then only add this kind of data.">
+        {SCOPES.map((s) => (
+          <Checkbox key={s.id} inline label={s.label} checked={scopes.includes(s.id)}
+            onChange={() => setScopes(scopes.includes(s.id) ? scopes.filter((x) => x !== s.id) : [...scopes, s.id])} />
+        ))}
       </FormGroup>
 
       <Block title="Devices with a token" meta={rows?.length || undefined}>
@@ -46,11 +60,12 @@ export function DevicesPanel() {
           <Empty>No devices yet.</Empty>
         ) : (
           <DataTable>
-            <thead><tr><th>Name</th><th>Last seen</th><th className="pn-num">Points</th><th /></tr></thead>
+            <thead><tr><th>Name</th><th>May send</th><th>Last seen</th><th className="pn-num">Points</th><th /></tr></thead>
             <tbody>
               {rows.map((d) => (
                 <tr key={d.id}>
                   <td>{d.name}</td>
+                  <td className="pn-muted">{d.scopes ? d.scopes.join(", ") : "everything"}</td>
                   <td className="pn-when">{d.last_seen ? dateTime(d.last_seen) : <span className="pn-muted">never</span>}</td>
                   <td className="pn-num">{d.points.toLocaleString()}</td>
                   <td className="pn-num"><Button variant="minimal" size="small" intent={Intent.DANGER} text="Revoke" onClick={() => setRemoving(d)} /></td>

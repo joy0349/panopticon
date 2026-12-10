@@ -9,6 +9,10 @@ The Android app (`clients/android`) has its own `versionName`.
 
 ## Unreleased
 
+- Device tokens can be limited to what they may send (`location`, `phone`, `health`, `activity`): pick them on the Devices page or pass `scopes` to `POST /api/devices`. Existing tokens keep working unchanged (no limit). Schema: `devices.scopes` (additive).
+- API refusals (401, 403) now carry the same security headers as every other answer.
+- `ci/smoke.sh` boots the API in CI and checks that strangers are refused; the duplicate `api/llm.py` is gone (the deploy installs `importers/llm.py` for both).
+
 - Migration 0001 now copies the mail relay host from the old mbsyncrc into `site.env` as `MAIL_RELAY_HOST` (the renamed mail script needs it set).
 
 - Sources: "last update" for sources read from the analytics store (mail, bank, photos) is shown in your time zone, not as UTC, and "today" follows your calendar day. The pipeline panel names the failed steps instead of a blank "Last failure".

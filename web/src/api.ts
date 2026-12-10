@@ -253,6 +253,7 @@ export interface Device {
   id: number;
   name: string;
   kind: string;
+  scopes: string[] | null; // what the token may send; null: everything (made before scopes existed)
   created_at: string;
   last_seen: string | null;
   points: number;

@@ -21,6 +21,10 @@ Authorization: Basic base64("<device name>:<token>")
 A missing or wrong token gets `401` with `WWW-Authenticate: Basic realm="panopticon"`. Deleting the device
 revokes its token. Always use HTTPS.
 
+A token can be limited to what it may send: `location`, `phone`, `health` and `activity` (one per ingest route).
+Pass `"scopes": [...]` when creating the device. A token used on a route outside its scopes gets the same `401`
+as a wrong one. Tokens created before scopes existed have no limit.
+
 ## Routes
 
 | Route | Sender | Body limit | Item limit | Success body |

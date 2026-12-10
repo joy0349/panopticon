@@ -132,7 +132,7 @@ def register(app, pg_dsn: str) -> None:
         except Exception:
             return deny
         with psycopg.connect(pg_dsn) as conn:  # one transaction per batch
-            dev = conn.execute("select id, name from devices where token_sha256=%s",
+            dev = conn.execute("select id, name from devices where token_sha256=%s and (scopes is null or 'activity' = any(scopes))",
                                (hashlib.sha256(token.encode()).digest(),)).fetchone()
             if not dev:
                 return deny
