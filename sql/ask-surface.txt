@@ -46,6 +46,13 @@ emails.person_id bigint
 emails.subject text
 emails.to_addrs ARRAY
 emails.ts timestamp with time zone
+github.count integer
+github.id bigint
+github.kind text
+github.local_date date
+github.repo text
+github.title text
+github.ts timestamp with time zone
 health.data jsonb
 health.device text
 health.end_ts timestamp with time zone

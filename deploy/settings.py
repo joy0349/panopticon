@@ -110,6 +110,8 @@ REGISTRY: list[S] = [
     S("JELLYFIN_API_KEY", "secrets.d/jellyfin.env", secret=True, desc="Jellyfin API key"),
     S("JELLYFIN_USER_ID", "secrets.d/jellyfin.env", desc="Jellyfin user whose watching is read"),
     S("OPENWEBUI_API_KEY", "secrets.d/openwebui.env", secret=True, desc="Open WebUI API key"),
+    S("GITHUB_TOKEN", "secrets.d/github.env", secret=True, desc="GitHub token that can read your own activity (classic: read:user and repo; or fine-grained, read-only)"),
+    S("GITHUB_API_URL", SITE, desc="GitHub GraphQL endpoint (default https://api.github.com/graphql; a GitHub Enterprise server has its own)"),
     S("TICKTICK_API_TOKEN", "secrets.d/ticktick.env", secret=True, desc="TickTick Open API token"),
     S("TAILSCALE_API_KEY", "secrets.d/tailscale.env", secret=True, desc="Tailscale API key (presence)"),
     S("AUTHENTIK_EVENTS_TOKEN", "secrets.d/authentik.env", secret=True, desc="Authentik API token (sign-in events)"),

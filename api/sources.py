@@ -35,6 +35,8 @@ SOURCES = (
      "select count(*), max(played_at) from watched", "jellyfin"),
     ("chats", "AI chats (Open WebUI)", SYNC, "hourly", "pg",
      "select count(*), max(updated_at) from ai_chats where gone_at is null", "openwebui"),
+    ("github", "GitHub activity", SYNC, "hourly", "pg",
+     "select count(*), max(ts) from github_events", "github"),
     ("spotify", "Listening (Spotify)", SYNC, "every 30 minutes", "pg",
      "select count(*), max(ts) from activity where source = 'spotify'", None),
     ("weather", "Weather (Open-Meteo)", SYNC, "daily", "pg",

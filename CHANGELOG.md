@@ -9,6 +9,8 @@ The Android app (`clients/android`) has its own `versionName`.
 
 ## Unreleased
 
+- GitHub activity (`importers/github.py`, `panopticon-pull@github`, hourly): your commits per repository per day, pull requests opened and merged, issues, reviews, comments, stars given and repositories created, read as the token's own account through GraphQL (fixed read-only queries). Repository names and titles are kept and visible to Ask (`ask.github`); eight `github_*` daily series on Analytics. Needs `GITHUB_TOKEN` in the secrets folder `github`; until then the Sources page says it is waiting.
+- `panopticon-deploy` enables Caddy as well as restarting it, so a host that had the stock unit disabled keeps serving after a reboot.
 - Hinge export importer (`importers/hinge.py`, kind `hinge`): times only of likes, passes, blocks, roses, messages sent and received, and new conversations, in their own `hinge_events` table. No text, names or ids are read. Hinge series and two 90-day rates (like rate, conversations per like) show on Analytics; they are not in any Ask view (`ask.daily` filters `hinge_%`), not in People and not in the insights or digests.
 - `deploy/panopticon-bootstrap`: one command turns a clean Debian 13 host into a working install (PostgreSQL with PostGIS and pgvector, Caddy, Python, Node, users, directories, env files, first admin user). `ci/fresh_install_check.py` signs in against it as a stranger would.
 

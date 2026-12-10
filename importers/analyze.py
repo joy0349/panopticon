@@ -578,6 +578,12 @@ def database_series(conn) -> dict:
         out[metric] = dict(conn.execute(f"select {day}, count(*) from hinge_events where kind = %(k)s group by 1",
                                         {**args, "k": kind}).fetchall())
     out.update(hinge_rates(out))
+    for metric, kind in (("github_prs", "pr_opened"), ("github_prs_merged", "pr_merged"), ("github_issues", "issue_opened"),
+                         ("github_reviews", "review"), ("github_comments", "comment"), ("github_stars", "star"),
+                         ("github_repos", "repo_created")):
+        out[metric] = dict(conn.execute(f"select {day}, count(*) from github_events where kind = %(k)s group by 1",
+                                        {**args, "k": kind}).fetchall())
+    out["github_commits"] = dict(conn.execute(f"select {day}, sum(count) from github_events where kind = 'commit' group by 1", args).fetchall())
     exports = [p for (p,) in conn.execute(
         "select stored_path from manifest where kind = 'meta-instagram' and status = 'imported' and stored_path is not null")]
     out["reels_scrolled"] = reels_per_day(conn.execute(
@@ -678,6 +684,7 @@ def main() -> int:
             ("TickTick readings", "select max(good) from sync_state where name = 'ticktick'", 1),
             ("Jellyfin readings", "select max(good) from sync_state where name = 'jellyfin'", 1),
             ("Open WebUI readings", "select max(good) from sync_state where name = 'openwebui'", 1),
+            ("GitHub readings", "select max(good) from sync_state where name = 'github'", 1),
             ("Samsung Health data", "select max(start_ts) from health_samples where source = 'samsung-health'", 3))]
         through: dict = {}
         try:

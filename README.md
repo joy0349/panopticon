@@ -20,7 +20,7 @@ a weather lookup (position rounded to ~10 km) and whatever you point a source at
 **Collect**
 - **Exports.** Drop a Google Takeout, Instagram/Meta, LinkedIn, Discord, Amazon or PST archive in the inbox
   (or upload it in the browser); the router picks the importer.
-- **Live sources.** Immich, Paperless, Jellyfin, Open WebUI, TickTick, Spotify, Dropbox, ActivityWatch, bank
+- **Live sources.** Immich, Paperless, Jellyfin, Open WebUI, GitHub, TickTick, Spotify, Dropbox, ActivityWatch, bank
   transactions (SimpleFIN), mail (Proton Bridge), OwnTracks location, weather, and device presence from
   Tailscale, Authentik and your router.
 - **Companions.** An Android app (Samsung Health, app use, phone monitor) and a Windows uploader post to the

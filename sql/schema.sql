@@ -735,6 +735,25 @@ grant select, insert, update on mail_documents to collector;
 grant select, insert on mail_documents_read to collector;
 grant select, update on mail_documents to portal;
 
+-- ---------- GitHub activity (importers/github.py, read with a token by panopticon-pull@github) ----------
+-- One row per commit-day in a repository, pull request opened or merged, issue opened, review, comment, star and
+-- repository created. Repository names and titles are kept and are visible to Ask (ask.github): the owner chose that.
+create table if not exists github_events (
+  id      bigserial primary key,
+  ts      timestamptz not null,
+  kind    text not null,                -- commit | pr_opened | pr_merged | issue_opened | review | comment | star | repo_created
+  repo    text not null,                -- owner/name
+  title   text,
+  count   integer not null default 1,   -- commits that day, for kind = commit
+  account text not null default '',     -- the GitHub login
+  dedupe  bytea not null,
+  unique (account, dedupe)
+);
+create index if not exists github_events_ts on github_events (ts);
+grant select on github_events to portal;
+grant select, insert, update on github_events to collector;
+grant usage on sequence github_events_id_seq to collector;
+
 -- ---------- Hinge export (importers/hinge.py) ----------
 -- One row per like, pass, block, rose, message sent or received, and one `chat` per conversation at its first message.
 -- Times only: no text, names or ids. Deliberately not in any ask view, not in messages, people or the embeddings.
@@ -877,6 +896,10 @@ create view ask.visits as
 
 create view ask.trips as select start_day, end_day, seen as days_seen, km as km_from_usual, places, ongoing from trips;
 
+create view ask.github as
+  select id, ts, (ts at time zone coalesce(current_setting('panopticon.tz', true), 'UTC'))::date as local_date, kind, repo, title, count
+  from github_events;
+
 create view ask.watched as
   select item_id, played_at, (played_at at time zone coalesce(current_setting('panopticon.tz', true), 'UTC'))::date as local_date, kind, title, series, season, episode,
          round(runtime_s / 60.0) as runtime_min, round(watched_s / 60.0) as watched_min, finished
@@ -919,10 +942,11 @@ comment on view ask.calls is 'Phone calls. direction: in | out | missed | reject
 comment on view ask.emails is 'Gmail and imported Outlook files, no spam or trash. direction: received | sent. person_id = the sender (received) or first recipient (sent). Proton mail is in the DuckDB database as silver_emails.';
 comment on view ask.calendar is 'Calendar events. Recurring events appear once (rrule is set).';
 comment on view ask.tasks is 'TickTick tasks. status: open | completed | abandoned.';
-comment on view ask.daily is 'One number per metric per day. Metrics: screen_h unlocks notifications temp_high rain_in sun_h steps distance_km active_min exercise_min sleep_h sleep_score energy_score resting_hr blood_oxygen skin_temp texts_sent texts_received instagram_sent discord_sent reels_scrolled call_min mail_received mail_sent web_visits youtube searches photos spend tasks_done watch_h ai_prompts floors active_kcal sleep_deep_min sleep_rem_min sleep_light_min sleep_awake_min avg_hr max_hr blood_oxygen_low weight_kg body_fat_pct instagram_received reels_dm_sent reels_dm_received ig_likes ig_story_likes ig_saves ig_posts ig_comments ig_follows ig_followers calls_n maps_lookups gemini_prompts spotify_plays purchases temp_low. Sum totals (texts, mail, spend, photos...), average the rest (sleep_h, steps are per-day values).';
+comment on view ask.daily is 'One number per metric per day. Metrics: screen_h unlocks notifications temp_high rain_in sun_h steps distance_km active_min exercise_min sleep_h sleep_score energy_score resting_hr blood_oxygen skin_temp texts_sent texts_received instagram_sent discord_sent reels_scrolled call_min mail_received mail_sent web_visits youtube searches photos spend tasks_done watch_h ai_prompts floors active_kcal sleep_deep_min sleep_rem_min sleep_light_min sleep_awake_min avg_hr max_hr blood_oxygen_low weight_kg body_fat_pct instagram_received reels_dm_sent reels_dm_received ig_likes ig_story_likes ig_saves ig_posts ig_comments ig_follows ig_followers calls_n maps_lookups gemini_prompts spotify_plays purchases temp_low github_commits github_prs github_prs_merged github_issues github_reviews github_comments github_stars github_repos. Sum totals (texts, mail, spend, photos...), average the rest (sleep_h, steps are per-day values).';
 comment on view ask.visits is 'Places you stayed at, from location history. hours = how long.';
 comment on view ask.trips is 'Trips away from home: start_day, end_day, km_from_usual, towns named by photos.';
 comment on view ask.watched is 'Films and episodes watched on Jellyfin.';
+comment on view ask.github is 'Your GitHub activity. kind: commit (count = commits that day in that repo) | pr_opened | pr_merged | issue_opened | review | comment | star | repo_created. repo is owner/name; title is that of the pull request or issue.';
 comment on view ask.web is 'Google activity: product = search | youtube | chrome | maps ...; title is the page, video or search words.';
 comment on view ask.ai_messages is 'Your conversations with AI models (Open WebUI). role: user | assistant.';
 comment on view ask.receipts is 'Purchases read out of receipt emails: merchant, total, items.';

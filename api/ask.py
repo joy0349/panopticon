@@ -33,7 +33,8 @@ PUBLIC_HOST = os.environ.get("PUBLIC_URL", "http://localhost:8081").split("//")[
 ASK_PG_DSN = os.environ.get("ASK_PG_DSN")  # login role panopticon_ask: reads only the ask.* views
 TOTALS = {"exercise_min", "texts_sent", "texts_received", "instagram_sent", "discord_sent", "reels_scrolled", "call_min", "mail_received",
           "mail_sent", "web_visits", "youtube", "searches", "photos", "spend", "tasks_done", "watch_h", "ai_prompts", "unlocks", "notifications",
-          "instagram_received", "reels_dm_sent", "reels_dm_received", "ig_likes", "ig_story_likes", "ig_saves", "ig_posts", "ig_comments", "ig_follows", "ig_followers", "calls_n", "maps_lookups", "gemini_prompts", "spotify_plays", "purchases"}
+          "instagram_received", "reels_dm_sent", "reels_dm_received", "ig_likes", "ig_story_likes", "ig_saves", "ig_posts", "ig_comments", "ig_follows", "ig_followers", "calls_n", "maps_lookups", "gemini_prompts", "spotify_plays", "purchases",
+          "github_commits", "github_prs", "github_prs_merged", "github_issues", "github_reviews", "github_comments", "github_stars", "github_repos"}
 BUDGET = 7000  # characters of records one search may return before the tool trims them for the model
 MAX_STEPS = 8            # tool steps before the model is made to answer
 MAX_CONTEXT = 40_000     # tokens (estimated) before the model is made to answer; llm.ASK_CONTEXT has the per-model limits
