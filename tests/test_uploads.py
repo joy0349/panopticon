@@ -54,5 +54,22 @@ class Uploads(unittest.TestCase):
         self.assertFalse(self.part.exists())
 
 
+class Sweep(unittest.TestCase):
+    def test_only_stale_uploads_are_dropped(self):
+        with tempfile.TemporaryDirectory() as d:
+            inc = pathlib.Path(d)
+            for name in ("old", "new"):
+                (inc / f"{name}.part").write_bytes(b"x")
+                (inc / f"{name}.json").write_text("{}")
+            (inc / "orphan.json").write_text("{}")
+            now = 1_000_000.0
+            os.utime(inc / "old.part", (now - 8 * 86400, now - 8 * 86400))
+            os.utime(inc / "orphan.json", (now - 8 * 86400, now - 8 * 86400))
+            os.utime(inc / "new.part", (now - 3600, now - 3600))
+            os.utime(inc / "new.json", (now - 3600, now - 3600))
+            self.assertEqual(uploads.sweep(inc, now=now), 1)
+            self.assertEqual(sorted(p.name for p in inc.iterdir()), ["new.json", "new.part"])
+
+
 if __name__ == "__main__":
     unittest.main()

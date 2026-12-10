@@ -345,6 +345,16 @@ def _paths(upload_id: str) -> tuple[pathlib.Path, pathlib.Path]:
     return base / f"{upload_id}.part", base / f"{upload_id}.json"
 
 
+def _owned(info: pathlib.Path, request: Request) -> dict:
+    """The upload's metadata, if it exists and was started by the signed-in user (404 either way)."""
+    if not info.exists():
+        raise HTTPException(404)
+    meta = json.loads(info.read_text())
+    if meta.get("uploaded_by") != current_user(request)["username"]:
+        raise HTTPException(404)
+    return meta
+
+
 def _meta(header: str | None) -> dict:
     out = {}
     for item in (header or "").split(","):
@@ -381,6 +391,7 @@ async def tus_create(request: Request):
     if length <= 0 or length > MAX_UPLOAD:
         raise HTTPException(413, "too large")
     meta = _meta(request.headers.get("Upload-Metadata"))
+    await run_in_threadpool(uploads.sweep, INBOX / "incoming")  # half-sent files of earlier days
     upload_id = uuid.uuid4().hex
     part, info = _paths(upload_id)
     part.touch(exist_ok=False)
@@ -395,11 +406,9 @@ async def tus_create(request: Request):
 
 
 @app.head("/api/uploads/{upload_id}")
-async def tus_head(upload_id: str):
+async def tus_head(upload_id: str, request: Request):
     part, info = _paths(upload_id)
-    if not info.exists():
-        raise HTTPException(404)
-    length = json.loads(info.read_text())["length"]
+    length = _owned(info, request)["length"]
     try:
         have = uploads.offset(part, length)
     except uploads.Gone:
@@ -414,9 +423,7 @@ async def tus_patch(upload_id: str, request: Request):
     if request.headers.get("Content-Type") != "application/offset+octet-stream":
         raise HTTPException(415)
     part, info = _paths(upload_id)
-    if not info.exists():
-        raise HTTPException(404)
-    meta = json.loads(info.read_text())
+    meta = _owned(info, request)
     try:
         new_offset, finished_elsewhere = await uploads.receive(
             part, meta["length"], int(request.headers.get("Upload-Offset", "-1")), request.stream())
@@ -443,8 +450,10 @@ async def tus_patch(upload_id: str, request: Request):
 
 
 @app.delete("/api/uploads/{upload_id}")
-async def tus_delete(upload_id: str):
+async def tus_delete(upload_id: str, request: Request):
     part, info = _paths(upload_id)
+    if info.exists():
+        _owned(info, request)
     part.unlink(missing_ok=True)
     info.unlink(missing_ok=True)
     return Response(status_code=204, headers=TUS_HEADERS)

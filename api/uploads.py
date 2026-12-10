@@ -8,6 +8,7 @@ writers send the same bytes, so overlapping writes change nothing.
 from __future__ import annotations
 
 import pathlib
+import time
 from collections.abc import AsyncIterable
 
 
@@ -56,3 +57,29 @@ async def receive(part: pathlib.Path, length: int, start: int, chunks: AsyncIter
             fh.flush()
             position += len(chunk)
     return position, not part.exists()
+
+
+STALE_AFTER = 7 * 24 * 3600
+
+
+def sweep(incoming: pathlib.Path, now: float | None = None, max_age: float = STALE_AFTER) -> int:
+    """Removes uploads nobody has written to for `max_age` seconds (a half-sent file whose browser never came back),
+    both the `.part` and its `.json`. Returns how many uploads were dropped."""
+    now = time.time() if now is None else now
+    dropped = 0
+    for part in incoming.glob("*.part"):
+        try:
+            if now - part.stat().st_mtime < max_age:
+                continue
+            part.unlink(missing_ok=True)
+            part.with_suffix(".json").unlink(missing_ok=True)
+            dropped += 1
+        except OSError:
+            continue
+    for orphan in incoming.glob("*.json"):  # metadata whose data file is already gone
+        try:
+            if not orphan.with_suffix(".part").exists() and now - orphan.stat().st_mtime >= max_age:
+                orphan.unlink(missing_ok=True)
+        except OSError:
+            continue
+    return dropped
