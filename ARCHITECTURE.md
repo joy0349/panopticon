@@ -7,7 +7,7 @@ flowchart LR
         EXP["Exports dropped in the inbox<br/>(Takeout, Meta, LinkedIn, ...)"]
         DEV["Phone and PC clients<br/>(per-device tokens)"]
         APIS["Services polled by timers<br/>(Immich, Paperless, Jellyfin, ...)"]
-        COL["v1 collectors"]
+        COL["Older collectors<br/>(pipeline/)"]
     end
 
     subgraph ING["Ingest"]
@@ -44,19 +44,28 @@ flowchart LR
     API -. "guarded client" .-> LLM["Local model server"]
 ```
 
-* **Ingest.** Manual exports (Google Takeout, Instagram/Meta, LinkedIn, Discord, Amazon, PST) are dropped in an
-  inbox and classified by the router, which starts `importers/run.py`. Live sources post to `/api/ingest/*`
-  with per-device tokens (the Android and Windows clients) or are polled by timers (`panopticon-pull@*`,
-  TickTick, Spotify, Dropbox, weather).
+* **Ingest.** Manual exports (Google Takeout, Instagram/Meta, LinkedIn, Discord, Telegram, Spotify, Amazon, Hinge,
+  PST) are dropped in an inbox and classified by the router, which starts `importers/run.py`. Live sources post
+  to `/api/ingest/*` with per-device tokens (the Android and Windows clients) or are polled by timers
+  (`panopticon-pull@*` for Jellyfin, Open WebUI, GitHub and the network sources; TickTick, Spotify, Dropbox,
+  weather). Every source is listed with its secrets and Ask visibility in [docs/SOURCES.md](docs/SOURCES.md).
 * **Storage.** Everything personal lives in PostgreSQL plus Parquet/DuckDB files on encrypted storage. Services
   run as separate system users (`collector` writes, `portal` reads and serves, `panopticon_ask` is read-only).
 * **Analysis.** Hourly jobs derive visits, daily series, insights, patterns and weekly/monthly digests. The
   analysis itself uses no model; digests and Ask use the local model through the guarded client in `llm.py`.
 * **Ask.** A tool-using loop (SQL over curated views, word and meaning search, record reads) limited to a few
-  steps; safety is enforced by database roles and DuckDB settings, not by string checks.
+  steps; safety is enforced by database roles and DuckDB settings, not by string checks. What Ask can read is
+  exactly the `ask` views; a source with no view (Hinge) or filtered out of `ask.daily` is invisible to it.
 * **Front end and sign-in.** A single-page app; the API checks the session itself (`AUTH_MODE`: OIDC, local
   login page, or none) and Caddy asks it (`/api/auth/verify`) before serving anything.
 * **Time zones.** The UI, analysis and SQL views use `DEFAULT_TZ` and the `panopticon.tz` database setting.
+* **Daily measures.** `importers/analyze.py` (hourly) counts each source's records per local day into
+  `daily_series`; `api/dailystats.py` names, groups and units every measure; the Analytics page draws them by
+  family; `ask.daily` exposes them to Ask (minus filtered sources). A new measure needs an entry in each.
+* **Upgrades.** `schema.sql` is additive and re-applied on every deploy, so most upgrades need nothing. A change
+  that cannot be additive ships as `deploy/migrations/NNNN-*.sh` (dry run, then apply, then optionally finish
+  or roll back) and an `Upgrade` line in CHANGELOG.md. `panopticon_meta` records the deployed release and
+  `GET /api/version` returns it.
 
 ## Sign-in
 

@@ -9,29 +9,35 @@ The Android app (`clients/android`) has its own `versionName`.
 
 ## Unreleased
 
+**Upgrade (everything below, in this order):**
+1. If the host still uses the old `life` names, run `deploy/migrations/0001-rename-life.sh` (dry run, then `--apply`) before `panopticon-deploy`. A new host does not need it.
+2. Run `panopticon-deploy`. The schema changes are additive and applied by it (`hinge_events`, `github_events`, `panopticon_meta`, `devices.scopes`, the `ask.github` view); nothing else to do.
+3. Optional: put `GITHUB_TOKEN` in the secrets folder `github` to start the GitHub sync (the Sources page says "waiting" until then). Set `IMMICH_DB_USER` only if you renamed the Immich read-only role.
+
+### Added
 - GitHub activity (`importers/github.py`, `panopticon-pull@github`, hourly): your commits per repository per day, pull requests opened and merged, issues, reviews, comments, stars given and repositories created, read as the token's own account through GraphQL (fixed read-only queries). Repository names and titles are kept and visible to Ask (`ask.github`); eight `github_*` daily series on Analytics. Needs `GITHUB_TOKEN` in the secrets folder `github`; until then the Sources page says it is waiting.
-- `panopticon-deploy` enables Caddy as well as restarting it, so a host that had the stock unit disabled keeps serving after a reboot.
 - Hinge export importer (`importers/hinge.py`, kind `hinge`): times only of likes, passes, blocks, roses, messages sent and received, and new conversations, in their own `hinge_events` table. No text, names or ids are read. Hinge series and two 90-day rates (like rate, conversations per like) show on Analytics; they are not in any Ask view (`ask.daily` filters `hinge_%`), not in People and not in the insights or digests.
 - `deploy/panopticon-bootstrap`: one command turns a clean Debian 13 host into a working install (PostgreSQL with PostGIS and pgvector, Caddy, Python, Node, users, directories, env files, first admin user). `ci/fresh_install_check.py` signs in against it as a stranger would.
-
 - Device tokens can be limited to what they may send (`location`, `phone`, `health`, `activity`): pick them on the Devices page or pass `scopes` to `POST /api/devices`. Existing tokens keep working unchanged (no limit). Schema: `devices.scopes` (additive).
-- API refusals (401, 403) now carry the same security headers as every other answer.
-- `ci/smoke.sh` boots the API in CI and checks that strangers are refused; the duplicate `api/llm.py` is gone (the deploy installs `importers/llm.py` for both).
-
-- Migration 0001 now copies the mail relay host from the old mbsyncrc into `site.env` as `MAIL_RELAY_HOST` (the renamed mail script needs it set).
-
-- Sources: "last update" for sources read from the analytics store (mail, bank, photos) is shown in your time zone, not as UTC, and "today" follows your calendar day. The pipeline panel names the failed steps instead of a blank "Last failure".
-
-- Sources: the Instagram (Dropbox) row counts every file ever taken, not only those still in Dropbox. Once an export is imported the Dropbox copy is deleted, which used to make the row read "no data, never".
-
 - Map: "Review places" lists every place ever visited, named or not (`GET /api/map/places`), shows them on the map (names as labels, unnamed as hollow rings), filters and searches them, and names them in place.
-- Sources page: the ? icon stays whole when a source name is long.
+- `schema.sql` adds `panopticon_meta`; the deploy records the release in it and `GET /api/version` returns it as `deployed`.
 
+### Changed
 - The host's old `life` names become `panopticon` names: `/opt/life` to `/opt/panopticon-pipeline`, `/etc/life/identity.env` to `/etc/panopticon/identity.env`, `/var/lib/life` to `/var/lib/panopticon`, `life.duckdb` to `panopticon.duckdb`, the `.life-mounted` marker to `.panopticon-mounted`, the `life-*` scripts and units to `panopticon-*`, the dbt project and profile to `panopticon`, and `LIFE_BIN`, `LIFE_LOCK`, `LIFE_STATUS` to `PANOPTICON_*`.
   **Upgrade:** run `deploy/migrations/0001-rename-life.sh` (dry run first, then `--apply`) as root on the host before `panopticon-deploy`. It keeps the old names until you run `--finish`, and `--rollback` undoes it.
-- `schema.sql` adds `panopticon_meta`; the deploy records the release in it and `GET /api/version` returns it as `deployed`.
 - The migration never overwrites the host's dbt `profiles.yml` (it holds the site's connection details); it only renames the profile in it.
 - New setting `IMMICH_DB_USER` (default `panopticon_ro`) for the read-only Immich role. The migration sets it to `life_ro` in `site.env`, so an existing role keeps working; rename the role later with `pipeline/scripts/immich-panopticon-ro.sql` if you want.
+- `ci/smoke.sh` boots the API in CI and checks that strangers are refused; the duplicate `api/llm.py` is gone (the deploy installs `importers/llm.py` for both).
+- Sources: "last update" for sources read from the analytics store (mail, bank, photos) is shown in your time zone, not as UTC, and "today" follows your calendar day. The pipeline panel names the failed steps instead of a blank "Last failure".
+
+### Fixed
+- `panopticon-deploy` enables Caddy as well as restarting it, so a host that had the stock unit disabled keeps serving after a reboot.
+- Migration 0001 now copies the mail relay host from the old mbsyncrc into `site.env` as `MAIL_RELAY_HOST` (the renamed mail script needs it set).
+- Sources: the Instagram (Dropbox) row counts every file ever taken, not only those still in Dropbox. Once an export is imported the Dropbox copy is deleted, which used to make the row read "no data, never".
+- Sources page: the ? icon stays whole when a source name is long.
+
+### Security
+- API refusals (401, 403) now carry the same security headers as every other answer.
 
 ## 0.9.0 - 2026-12-10
 

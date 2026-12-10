@@ -17,8 +17,10 @@ bash ci/run_collector_tests.sh
 cd web && npm ci && npx tsc -b && npm run build
 ```
 
-CI also runs shellcheck, PSScriptAnalyzer, a schema test on PostgreSQL 17 (applied twice), `dbt parse` and a
-secret scan. Adding or removing an API route changes `docs/api-routes.txt`; regenerate it with
+The workflows in `.github/workflows` also run shellcheck, PSScriptAnalyzer, a schema test on PostgreSQL 17
+(applied twice, with the `ask` view columns compared to `sql/ask-surface.txt`), `dbt parse` and a secret scan;
+the same scripts are in `ci/`. `git add` a new file before running the tests (the settings test reads tracked
+files). Add a line to `CHANGELOG.md` under Unreleased, with an `Upgrade` line if operators must act. Adding or removing an API route changes `docs/api-routes.txt`; regenerate it with
 `python tests/test_api_surface.py --write` and review the diff. Settings live in `deploy/settings.py`;
 `.env.example` is generated from it.
 

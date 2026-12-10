@@ -54,7 +54,10 @@ convenience**, then **idempotence**, then features.
 | `pipeline/` | The older path: collectors to Parquet, dbt (`analytics/`) to DuckDB marts |
 | `clients/` | Android (Kotlin) and Windows (PowerShell) companions |
 | `deploy/settings.py` | The registry of every environment variable; `.env.example` is generated from it (`python deploy/settings.py example`). Add settings there, never read an undeclared variable |
-| `docs/` | `API.md` (ingest contract, pinned by `tests/test_ingest_contract.py`), `LAYOUT.md`, `api-routes.txt` (route snapshot: regenerate with `python tests/test_api_surface.py --write`) |
+| `ci/`, `.github/` | The checks CI runs (`check_no_skips.py`, `schema_test.sh`, `shellcheck.sh`, `gitleaks.sh`, `smoke.sh`, `fresh_install_check.py`), workflows, Dependabot |
+| `deploy/migrations/` | One-off host migrations, run by hand before `panopticon-deploy` (see the `Upgrade` lines in CHANGELOG.md) |
+| `deploy/panopticon-bootstrap` | Clean Debian host to a working install; safe to run again |
+| `docs/` | `SOURCES.md` (per-source data, secrets and Ask visibility: update it with every source), `API.md` (ingest contract, pinned by `tests/test_ingest_contract.py`), `LAYOUT.md`, `api-routes.txt` (route snapshot: regenerate with `python tests/test_api_surface.py --write`) |
 | `tests/` | `unittest`, stdlib only, synthetic data |
 
 ## 4. Architectural decisions and why
@@ -130,12 +133,33 @@ Do every item that applies. LinkedIn and Discord are the templates.
     reach the DuckDB marts.
 11. Decide, and say so in the change: the person detail's "latest message", `ask.people` columns, `analyze.py`
     metrics, `ask.py` totals.
+12. **Sensitive source (dating, health, anything the owner would not want a model to read):** give it its own
+    table, not `messages`, `connections` or `people`, so no existing view, search or embedding reaches it; add no
+    `ask` view; filter its daily series out of `ask.daily` (`where metric not like 'name\_%'`); keep it in
+    `ANALYTICS_ONLY`; and add a test that its fields are never stored. Hinge is the template
+    (`importers/hinge.py`, `tests/test_hinge.py`). Add a row to `docs/SOURCES.md`.
 
 ### Add a polled (API) source
 
-An importer or `netsources.py` entry, a `panopticon-pull@<name>` timer or its own unit, a secrets file or
-folder named after the source (`secrets.d/<source>.env` or Infisical `/<source>`), a `SOURCES` row for
-freshness, and a note in `.env.example`.
+GitHub (`importers/github.py`) is the template: a puller that reads one account with one token, stores rows
+with a `dedupe` key, upserts them and records `pull.note(...)` in `sync_state`.
+
+1. **Importer** `importers/<name>.py` using `pull.client` (GET only, no redirects) or, for a read-only GraphQL
+   POST, fixed query texts only. With no secret yet it records "waiting for ..." and exits 0.
+2. **Run it:** add `<name>` to the case list and usage text in `deploy/panopticon-pull`, and to its `site.env`
+   grep if it takes a URL. In `deploy/panopticon-deploy` add the `install` line **and** `panopticon-pull@<name>.timer`
+   to **both** the `systemctl enable` and `systemctl start` lines.
+3. **Settings** in `deploy/settings.py`: the secret as `secrets.d/<name>.env` with `secret=True`, any site
+   setting as `SITE`; regenerate `.env.example`. The registry test only counts a name that appears in a
+   **tracked** file, so `git add` the new importer before running the tests.
+4. **Schema:** table, grants (`collector` select, insert, update; `portal` select), and an `ask` view (or none, see
+   12 above). Re-run `ci/schema_test.sh apply-twice` with `ASK_SURFACE_OUT=sql/ask-surface.txt` and commit the
+   snapshot.
+5. **Metrics** (optional): a query in `importers/analyze.py` `database_series`, entries in `api/dailystats.py`
+   `METRICS` (and `ANALYTICS_ONLY`), `api/ask.py` `TOTALS`, a group in `web/src/pages/Analytics.tsx`, the metric
+   names in the `ask.daily` comment, and a freshness line in `analyze.py`.
+6. **Sources page:** a `SOURCES` row in `api/sources.py` (query, cadence, `sync_state` name).
+7. **Tests** with a fake client (see `tests/test_github.py`), and a row in `docs/SOURCES.md`.
 
 ### Add an API route or page
 
@@ -161,16 +185,24 @@ secret put it in the right file (portal, `llm.env`, or a per-source secret), nev
 3. Keep each file's line endings.
 4. Run `deploy/panopticon-deploy [--install]` as root. It installs the listed files, applies the schema,
    builds and swaps in the web app, and restarts services.
-5. Verify without touching data: services active, `journalctl -p warning` quiet, expected endpoints return
+5. A host that has never run Panopticon: `deploy/panopticon-bootstrap` (it calls `panopticon-deploy --install`). A
+   rename or other one-off change ships as a script in `deploy/migrations/`: dry run first, then apply.
+6. Verify without touching data: services active, `journalctl -p warning` quiet, expected endpoints return
    200/401 as before, a synthetic archive classifies and yields its units, then delete the synthetic files.
-6. Never leave data dumps or exports on unencrypted storage or in a temp directory.
+7. Never leave data dumps or exports on unencrypted storage or in a temp directory.
 
 ## 8. Before you call it done
 
 ```
-python -m unittest discover -s tests          # stdlib; some tests skip without psycopg or tzdata
+ruff check .
+python ci/check_no_skips.py                    # all tests; a skipped test fails (needs psycopg and tzdata)
+bash ci/run_collector_tests.sh
+bash ci/shellcheck.sh                         # needs shellcheck
+bash ci/schema_test.sh apply-twice            # needs PostgreSQL 17 with PostGIS and pgvector
 cd web && npx tsc -b && npm run build         # type-check and build
 ```
+
+After a change to a view in the `ask` schema, refresh `sql/ask-surface.txt`; after a route change, `docs/api-routes.txt`.
 
 Also: run a secret scanner (for example `gitleaks git .` and `gitleaks dir .`) and a search for site-specific
 strings (names, hosts, addresses, coordinates, tailnet or domain names). Both must be clean before anything
@@ -179,6 +211,12 @@ is pushed. Update `CHANGELOG.md` and `VERSION` for a release; tag `vX.Y.Z`.
 ## 9. Pitfalls
 
 * **Forgot the `install` line.** The module exists in the repo but not on the server.
+* **New file not `git add`ed.** `tests/test_settings_registry.py` reads tracked files, so a setting used only by an
+  untracked file looks "never referenced".
+* **Direct reads that skip an `ask` view.** `api/ask.py` reads `daily_series` straight from the portal
+  connection; a hidden metric must also be skipped there (see the `hinge_` guard in `measures()`).
+* **Before the first public push:** enable private vulnerability reporting (repository Settings, Code security),
+  which `SECURITY.md` tells reporters to use.
 * **Windows tooling.** Tests need `tzdata` and `psycopg`; without them some tests error or skip (expected
   there, not in CI on Linux).
 * **Time zones in SQL.** Do not hard-code a zone literal; use the `panopticon.tz` setting expression.

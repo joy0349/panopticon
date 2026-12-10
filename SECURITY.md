@@ -25,5 +25,7 @@ vulnerabilities in third-party software (report those upstream; Dependabot and C
 
 ## Running it safely
 
-Keep it behind HTTPS on a network you control, set `LLM_ALLOWED_HOSTS`, and read the security notes in
+Keep it behind HTTPS on a network you control, set `LLM_ALLOWED_HOSTS`, and give each source token (GitHub,
+TickTick, ...) the narrowest scope that works; one token per source, kept in the secrets backend. Read the
+security notes in
 [README.md](README.md) and the hard rules in [AGENTS.md](AGENTS.md) before exposing anything.

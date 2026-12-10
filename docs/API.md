@@ -54,7 +54,7 @@ ignored. Needs `lat`, `lon` (valid coordinates) and `tst` (Unix seconds); `acc`,
 ```
 
 `kind` is one of `notification`, `notification_end`, `power`, `screen`, `audio`, `bluetooth`, `wifi`, `ringer`,
-`airplane`, `boot`, `app`, `media`, `hinge`, `data_use`. `ts` must carry a time zone and be in 2000 to 2100.
+`airplane`, `boot`, `app`, `media`, `hinge`, `data_use`. (`hinge` is the fold angle of a foldable phone, from its hinge-angle sensor; it has nothing to do with the dating app, which is an uploaded export, see [SOURCES.md](SOURCES.md).) `ts` must carry a time zone and be in 2000 to 2100.
 `title` is cut at 600 characters, `text` at 4000, `package` and `app` at 200. One-time codes, sign-in links and
 the text of password or authenticator apps are removed before storing. A repeat of the same event is stored once;
 `data_use` is one row per app per day and is updated as the day's totals grow.

@@ -7,20 +7,23 @@ photos, bank transactions, screen time, documents) into one PostgreSQL database 
 portal to browse it: timeline, map, analysis, and an **Ask** page where a *local* language model answers
 questions from your records.
 
-Built for one person on their own hardware. Nothing leaves your network except two things you can switch off:
-a weather lookup (position rounded to ~10 km) and whatever you point a source at.
+Built for one person on their own hardware. Your data stays on the machine. The only outbound calls are the
+weather lookup (position rounded to ~10 km) and the cloud sources you choose to connect (for example GitHub,
+Spotify, Dropbox, SimpleFIN); each does nothing until you configure it. Model calls go only to hosts you allow.
 
-> **Status:** the author's working system, published as-is. It assumes a Debian/Proxmox container, Immich,
-> Paperless-ngx and a local GPU model server. Expect to adapt paths and units. Design notes:
+> **Status:** the author's working system, published as-is. The core (database, portal, importers) installs on a
+> plain Debian host with one command. Immich, Paperless-ngx and a local model server are optional and are only
+> needed for photos, documents and Ask; expect to adapt paths and units for them. Design notes:
 > [ARCHITECTURE.md](ARCHITECTURE.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md); pointing a coding agent at it: [AGENTS.md](AGENTS.md).
 > Support is best-effort by one person; there is no support service. Security reports: [SECURITY.md](SECURITY.md).
 
 ## Features
 
 **Collect**
-- **Exports.** Drop a Google Takeout, Instagram/Meta, LinkedIn, Discord, Amazon or PST archive in the inbox
-  (or upload it in the browser); the router picks the importer.
-- **Live sources.** Immich, Paperless, Jellyfin, Open WebUI, GitHub, TickTick, Spotify, Dropbox, ActivityWatch, bank
+- **Exports.** Drop a Google Takeout, Instagram/Meta, LinkedIn, Discord, Telegram, Spotify, Amazon, Hinge or PST
+  archive in the inbox (or upload it in the browser); the router picks the importer.
+  Each source, what it stores and whether Ask can see it: [docs/SOURCES.md](docs/SOURCES.md).
+- **Live sources.** Immich, Paperless, Jellyfin, Open WebUI, GitHub (your own activity, read with a token), TickTick, Spotify, Dropbox, ActivityWatch, bank
   transactions (SimpleFIN), mail (Proton Bridge), OwnTracks location, weather, and device presence from
   Tailscale, Authentik and your router.
 - **Companions.** An Android app (Samsung Health, app use, phone monitor) and a Windows uploader post to the
@@ -57,13 +60,15 @@ a weather lookup (position rounded to ~10 km) and whatever you point a source at
 | `deploy/` | systemd units, `panopticon-deploy`, Caddyfile, Paperless compose |
 | `pipeline/` | collectors, dbt project and helper scripts that build the DuckDB marts |
 | `clients/android/`, `clients/windows/` | phone companion; PC uploader and connect scripts |
+| `ci/`, `.github/` | the checks CI runs (also runnable locally; see [CONTRIBUTING.md](CONTRIBUTING.md)), workflows and Dependabot |
 | `tools/face-bench/` | scripts that put the face recogniser Panopticon expects into Immich (and undo it) |
-| `docs/` | [API.md](docs/API.md) (device ingest contract), [LAYOUT.md](docs/LAYOUT.md) (paths, users, units), `api-routes.txt` (route snapshot) |
+| `docs/` | [API.md](docs/API.md) (device ingest contract), [LAYOUT.md](docs/LAYOUT.md) (paths, users, units), [SOURCES.md](docs/SOURCES.md) (every source: how it arrives, what is stored, whether Ask sees it), `api-routes.txt` (route snapshot) |
 | `tests/` | `python -m unittest discover -s tests` (stdlib, synthetic data) |
 
 ## Quick start
 
-On a clean Debian 13 host (Ubuntu 24.04 or newer also works), as root, from a checkout of this repository:
+On a clean Debian 13 host (the tested one; Ubuntu 24.04 or newer should work but is untested), as root, from a
+checkout of this repository:
 
     deploy/panopticon-bootstrap --url https://panopticon.example.com --tz Europe/Berlin --admin you
 
@@ -91,12 +96,17 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md#sign-in).
 
 ## Security notes
 
-* **Language model guard.** Personal data goes into prompts, so `importers/llm.py` (the deploy installs it next to the API too) refuses any
-  host not in `LLM_ALLOWED_HOSTS` (required; unset means no model call is made), refuse redirects, and refuse
-  to run if the API key can see models other than the configured ones. Do not put an external provider behind
-  your model server.
+* **Language model guard.** Personal data goes into prompts, so `importers/llm.py` (the deploy installs it next
+  to the API too) refuses any host not in `LLM_ALLOWED_HOSTS` (required; unset means no model call is made),
+  follows no redirects, and refuses to run if the API key can see models other than the configured ones. Do not
+  put an external provider behind your model server.
 * **Ask SQL** runs as a separate read-only database role over curated views; DuckDB is opened read-only with
   external access disabled.
+* **Tokens.** Per-source tokens live in the secrets backend, one folder per source, and a job receives only its
+  own. Give each the narrowest scope that works. The GitHub sync only reads, but a classic token needs the `repo`
+  scope to see private repositories, and that scope can also write; use a fine-grained read-only token if you
+  can. Sensitive sources are kept out of Ask on purpose (Hinge is counts only and has no Ask view); the list is in
+  [docs/SOURCES.md](docs/SOURCES.md).
 * The Samsung Health Data SDK (`.aar`) is not included and not redistributable; see
   `clients/android/README.md`.
 

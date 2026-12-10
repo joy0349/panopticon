@@ -8,7 +8,8 @@ rely on, so a change to one needs a migration (see CHANGELOG.md).
 | User | Runs | Notes |
 |---|---|---|
 | `portal` | `panopticon-api.service` | System user, home `/var/lib/panopticon`, no login shell |
-| `collector` | The importer, puller and analysis timers | Owns the per-source state directories below |
+| `collector` | The importer, puller and analysis timers | Owns the per-source state directories below; supplementary group `analytics` reads the gold tables |
+| `analytics` | The nightly dbt and DuckDB pipeline | Owns `/srv/local/gold`, `/srv/local/silver` and the scratch and staging folders |
 
 Database roles (created by `sql/schema.sql`): `panopticon_ask` is read-only and sees only the curated `ask` views.
 
@@ -24,12 +25,15 @@ Database roles (created by `sql/schema.sql`): `panopticon_ask` is read-only and 
 | `/run/panopticon-immich/` | Immich credentials rendered at service start (tmpfs, not kept) |
 | `/usr/local/sbin/panopticon-*` | Operator commands: `panopticon-user`, `panopticon-pull`, `panopticon-ticktick`, the connect helpers |
 | `/etc/caddy/` | The reverse proxy config from `deploy/Caddyfile` |
+| `/srv/personal-data/` | The data: `bronze/` (raw uploads and archives, `bronze/inbox/{incoming,complete,failed}`), `phone/`. Should be encrypted storage. The file `/srv/personal-data/.panopticon-mounted` marks it as mounted: jobs refuse to run without it, so an unmounted disk is never written to the wrong place |
+| `/srv/local/` | Rebuildable data: `gold/` (the DuckDB marts), `silver/`, `scratch/`, `staging/`, and the built web app under `portal/` |
 
 ## Units
 
 `panopticon-api.service` listens on `127.0.0.1:8090` behind Caddy, which terminates TLS. The rest are
 `panopticon-<job>.service` plus a `.timer` (or `.path` for the router): analyze, digest, docread, drive, faces,
-maildocs, meaning, phone, receipts, router, spotify, ticktick, visits, weather, and the templated `pull@`.
+maildocs, maildocs-send, meaning, net-* (tailscale, authentik, gateway), nightly, paperless-backup, phone,
+receipts, router, spotify, ticktick, visits, weather, and the templated `pull@` (jellyfin, openwebui, github, ...).
 List them with `systemctl list-timers 'panopticon-*'`.
 
 ## Settings
@@ -39,4 +43,4 @@ Every environment variable is declared in `deploy/settings.py`; `.env.example` i
 
 ## Fresh host
 
-`deploy/panopticon-bootstrap` creates everything above on a clean Debian 13 / Ubuntu 24.04+ host (users `collector`, `analytics`, `portal`; `/srv/personal-data` with the `.panopticon-mounted` sentinel; `/srv/local`; the env files) and then runs `panopticon-deploy --install`. It is safe to run again: existing env files are kept.
+`deploy/panopticon-bootstrap` creates everything above on a clean Debian 13 host (the tested one; Ubuntu 24.04+ should work but is untested) (users `collector`, `analytics`, `portal`; `/srv/personal-data` with the `.panopticon-mounted` sentinel; `/srv/local`; the env files) and then runs `panopticon-deploy --install`. It is safe to run again: existing env files are kept.
