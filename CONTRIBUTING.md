@@ -1,3 +1,5 @@
+[← README](README.md)
+
 # Contributing
 
 Panopticon is built for one person's own data and is shared as-is. Issues and pull requests are welcome, but
@@ -9,7 +11,7 @@ code, and no real data in tests.
 
 ## Before you open a pull request
 
-```
+```bash
 pip install -r api/requirements.txt -r tests/requirements.txt ruff
 ruff check .
 python ci/check_no_skips.py        # all tests; a skipped test fails
@@ -17,12 +19,27 @@ bash ci/run_collector_tests.sh
 cd web && npm ci && npx tsc -b && npm run build
 ```
 
-The workflows in `.github/workflows` also run shellcheck, PSScriptAnalyzer, a schema test on PostgreSQL 17
-(applied twice, with the `ask` view columns compared to `sql/ask-surface.txt`), `dbt parse` and a secret scan;
-the same scripts are in `ci/`. `git add` a new file before running the tests (the settings test reads tracked
-files). Add a line to `CHANGELOG.md` under Unreleased, with an `Upgrade` line if operators must act. Adding or removing an API route changes `docs/api-routes.txt`; regenerate it with
-`python tests/test_api_surface.py --write` and review the diff. Settings live in `deploy/settings.py`;
-`.env.example` is generated from it.
+The workflows in `.github/workflows` also run these, using the same scripts that are in `ci/`:
 
-Use synthetic test data only (`alice`, `example.test`, coordinates 40.0 / -75.0). Never commit secrets, exports or
-personal data. Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
+| Check | What it covers |
+|---|---|
+| shellcheck | every bash script, found by its shebang |
+| PSScriptAnalyzer | the PowerShell scripts (errors only) |
+| Schema test | `sql/schema.sql` applied twice on PostgreSQL 17; the `ask` view columns compared with `sql/ask-surface.txt` |
+| `dbt parse` | the analytics project, no database needed |
+| Secret scan | gitleaks |
+| API smoke test | boots the API and checks that strangers are refused |
+
+## Conventions that trip people up
+
+- **New file?** `git add` it before running the tests: the settings test reads tracked files.
+- **Route added or removed?** Regenerate `docs/api-routes.txt` with `python tests/test_api_surface.py --write`
+  and review the diff.
+- **New or changed setting?** Declare it in `deploy/settings.py`; `.env.example` is generated from it.
+- **Changed a view in the `ask` schema?** Refresh `sql/ask-surface.txt` (`ci/schema_test.sh`, see its header).
+- **User-visible change?** Add a line to `CHANGELOG.md` under Unreleased, with an **Upgrade** line if operators
+  must act.
+
+> [!NOTE]
+> Use synthetic test data only (`alice`, `example.test`, coordinates 40.0 / -75.0). Never commit secrets, exports
+> or personal data. Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).

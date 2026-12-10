@@ -1,3 +1,5 @@
+[← README](../README.md)
+
 # Device ingest API
 
 Four routes accept data from the author's own devices. They have no browser session; every call carries a
@@ -9,6 +11,9 @@ The shapes below are pinned by `tests/test_ingest_contract.py`, using fixtures t
 the Windows script and OwnTracks. Change a client and this document together.
 
 ## Authentication
+
+> [!NOTE]
+> The token is shown **once**; only its SHA-256 is stored.
 
 Create a device on the **Devices** page (or `POST /api/devices`, session required). The token is shown once; only
 its SHA-256 is stored. Send it as HTTP Basic auth: the user name is free text (the device name is conventional),

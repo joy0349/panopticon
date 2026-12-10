@@ -1,3 +1,5 @@
+[← README](README.md)
+
 # Changelog
 
 Versions follow [SemVer](https://semver.org/). While the major version is 0, a minor bump (0.x.0) can need
@@ -6,6 +8,9 @@ fixes and docs. Every entry that needs action has an **Upgrade** line. The schem
 `deploy/panopticon-deploy` re-applies `sql/schema.sql` on every deploy.
 
 The Android app (`clients/android`) has its own `versionName`.
+
+> [!TIP]
+> Upgrading? Read the **Upgrade** lines between your version and the newest one, top to bottom.
 
 ## Unreleased
 

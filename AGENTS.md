@@ -1,8 +1,12 @@
+[← README](README.md)
+
 # Runbook for coding agents (and humans in a hurry)
 
 How this repository is built, the rules it follows, and why. Read it before changing code. It is written for
 agentic coding tools (Claude Code, Codex, Cursor and similar) and is the single place those conventions live;
 [README.md](README.md) is the overview and [ARCHITECTURE.md](ARCHITECTURE.md) is the data flow.
+
+**Contents:** [1 What this is](#1-what-this-system-is) · [2 Hard rules](#2-hard-rules-do-not-break-these) · [3 Repository map](#3-repository-map) · [4 Decisions](#4-architectural-decisions-and-why) · [5 Conventions](#5-conventions) · [6 Recipes](#6-recipes) · [7 Deploying](#7-deploying-generic) · [8 Done checklist](#8-before-you-call-it-done) · [9 Pitfalls](#9-pitfalls) · [10 When unsure](#10-when-unsure)
 
 ## 1. What this system is
 
@@ -12,6 +16,10 @@ digests. The data is the most sensitive thing the author owns, so every decision
 convenience**, then **idempotence**, then features.
 
 ## 2. Hard rules (do not break these)
+
+> [!IMPORTANT]
+> These ten rules protect one person's most sensitive data. A change that breaks one is wrong, however well it
+> works; do not loosen a guard to make a test pass.
 
 1. **Personal data never leaves the machine** except through the guarded model client. Do not add telemetry,
    analytics, CDN scripts, external fonts or third-party calls. The only outbound calls today are the weather
@@ -193,7 +201,10 @@ secret put it in the right file (portal, `llm.env`, or a per-source secret), nev
 
 ## 8. Before you call it done
 
-```
+> [!TIP]
+> The same checks run in CI; a green run locally means a green run there.
+
+```bash
 ruff check .
 python ci/check_no_skips.py                    # all tests; a skipped test fails (needs psycopg and tzdata)
 bash ci/run_collector_tests.sh
@@ -227,5 +238,6 @@ is pushed. Update `CHANGELOG.md` and `VERSION` for a release; tag `vX.Y.Z`.
 
 ## 10. When unsure
 
-Prefer the smaller, reversible change; keep data on the machine; ask before anything that publishes,
-deletes data, widens a database grant, or changes who can sign in.
+> [!CAUTION]
+> Prefer the smaller, reversible change; keep data on the machine; ask before anything that publishes,
+> deletes data, widens a database grant, or changes who can sign in.

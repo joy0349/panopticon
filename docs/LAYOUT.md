@@ -1,7 +1,9 @@
+[← README](../README.md)
+
 # Filesystem layout, users and units
 
 Where `panopticon-deploy` puts things on the host. These paths are fixed; they are part of what an upgrade may
-rely on, so a change to one needs a migration (see CHANGELOG.md).
+rely on, so a change to one needs a migration (see [CHANGELOG.md](../CHANGELOG.md)).
 
 ## Users
 
@@ -28,18 +30,30 @@ Database roles (created by `sql/schema.sql`): `panopticon_ask` is read-only and 
 | `/srv/personal-data/` | The data: `bronze/` (raw uploads and archives, `bronze/inbox/{incoming,complete,failed}`), `phone/`. Should be encrypted storage. The file `/srv/personal-data/.panopticon-mounted` marks it as mounted: jobs refuse to run without it, so an unmounted disk is never written to the wrong place |
 | `/srv/local/` | Rebuildable data: `gold/` (the DuckDB marts), `silver/`, `scratch/`, `staging/`, and the built web app under `portal/` |
 
+> [!IMPORTANT]
+> `/srv/personal-data/.panopticon-mounted` is a marker file, not data. Jobs refuse to run without it, so an
+> unmounted encrypted disk is never written to the wrong place. Keep it on the encrypted volume.
+
 ## Units
 
 `panopticon-api.service` listens on `127.0.0.1:8090` behind Caddy, which terminates TLS. The rest are
 `panopticon-<job>.service` plus a `.timer` (or `.path` for the router): analyze, digest, docread, drive, faces,
 maildocs, maildocs-send, meaning, net-* (tailscale, authentik, gateway), nightly, paperless-backup, phone,
 receipts, router, spotify, ticktick, visits, weather, and the templated `pull@` (jellyfin, openwebui, github, ...).
-List them with `systemctl list-timers 'panopticon-*'`.
+List them with:
+
+```bash
+systemctl list-timers 'panopticon-*'
+```
 
 ## Settings
 
-Every environment variable is declared in `deploy/settings.py`; `.env.example` is generated from it, and
-`python deploy/settings.py check [dir]` validates the env files in a directory (default `/etc/panopticon`).
+Every environment variable is declared in `deploy/settings.py`; `.env.example` is generated from it, and the
+check below validates the env files in a directory (default `/etc/panopticon`).
+
+```bash
+python deploy/settings.py check /etc/panopticon
+```
 
 ## Fresh host
 

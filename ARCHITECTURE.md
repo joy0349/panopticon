@@ -1,4 +1,11 @@
+[← README](README.md)
+
 # Architecture
+
+How the pieces fit together. The sections below the diagram describe each piece; sign-in and secret storage have
+their own sections at the end.
+
+## Data flow
 
 ```mermaid
 flowchart LR
@@ -44,28 +51,54 @@ flowchart LR
     API -. "guarded client" .-> LLM["Local model server"]
 ```
 
-* **Ingest.** Manual exports (Google Takeout, Instagram/Meta, LinkedIn, Discord, Telegram, Spotify, Amazon, Hinge,
-  PST) are dropped in an inbox and classified by the router, which starts `importers/run.py`. Live sources post
-  to `/api/ingest/*` with per-device tokens (the Android and Windows clients) or are polled by timers
-  (`panopticon-pull@*` for Jellyfin, Open WebUI, GitHub and the network sources; TickTick, Spotify, Dropbox,
-  weather). Every source is listed with its secrets and Ask visibility in [docs/SOURCES.md](docs/SOURCES.md).
-* **Storage.** Everything personal lives in PostgreSQL plus Parquet/DuckDB files on encrypted storage. Services
-  run as separate system users (`collector` writes, `portal` reads and serves, `panopticon_ask` is read-only).
-* **Analysis.** Hourly jobs derive visits, daily series, insights, patterns and weekly/monthly digests. The
-  analysis itself uses no model; digests and Ask use the local model through the guarded client in `llm.py`.
-* **Ask.** A tool-using loop (SQL over curated views, word and meaning search, record reads) limited to a few
-  steps; safety is enforced by database roles and DuckDB settings, not by string checks. What Ask can read is
-  exactly the `ask` views; a source with no view (Hinge) or filtered out of `ask.daily` is invisible to it.
-* **Front end and sign-in.** A single-page app; the API checks the session itself (`AUTH_MODE`: OIDC, local
-  login page, or none) and Caddy asks it (`/api/auth/verify`) before serving anything.
-* **Time zones.** The UI, analysis and SQL views use `DEFAULT_TZ` and the `panopticon.tz` database setting.
-* **Daily measures.** `importers/analyze.py` (hourly) counts each source's records per local day into
-  `daily_series`; `api/dailystats.py` names, groups and units every measure; the Analytics page draws them by
-  family; `ask.daily` exposes them to Ask (minus filtered sources). A new measure needs an entry in each.
-* **Upgrades.** `schema.sql` is additive and re-applied on every deploy, so most upgrades need nothing. A change
-  that cannot be additive ships as `deploy/migrations/NNNN-*.sh` (dry run, then apply, then optionally finish
-  or roll back) and an `Upgrade` line in CHANGELOG.md. `panopticon_meta` records the deployed release and
-  `GET /api/version` returns it.
+## The pieces
+
+| Piece | What it does |
+|---|---|
+| **Ingest** | Manual exports (Google Takeout, Instagram/Meta, LinkedIn, Discord, Telegram, Spotify, Amazon, Hinge, PST) are dropped in an inbox and classified by the router, which starts `importers/run.py`. Live sources post to `/api/ingest/*` with per-device tokens (the Android and Windows clients) or are polled by timers (`panopticon-pull@*` for Jellyfin, Open WebUI, GitHub and the network sources; TickTick, Spotify, Dropbox, weather). Every source is listed with its secrets and Ask visibility in [docs/SOURCES.md](docs/SOURCES.md). |
+| **Storage** | Everything personal lives in PostgreSQL plus Parquet/DuckDB files on encrypted storage. Services run as separate system users (`collector` writes, `portal` reads and serves, `panopticon_ask` is read-only). |
+| **Analysis** | Hourly jobs derive visits, daily series, insights, patterns and weekly/monthly digests. The analysis itself uses no model; digests and Ask use the local model through the guarded client in `llm.py`. |
+| **Ask** | A tool-using loop (SQL over curated views, word and meaning search, record reads) limited to a few steps; see the diagram below. |
+| **Front end and sign-in** | A single-page app; the API checks the session itself (`AUTH_MODE`: OIDC, local login page, or none) and Caddy asks it (`/api/auth/verify`) before serving anything. |
+| **Time zones** | The UI, analysis and SQL views use `DEFAULT_TZ` and the `panopticon.tz` database setting. |
+
+## What Ask can reach
+
+Safety is enforced by database roles and DuckDB settings, not by string checks on the SQL. What Ask can read is
+exactly the `ask` views; a source with no view (Hinge) or filtered out of `ask.daily` is invisible to it.
+
+```mermaid
+flowchart LR
+    Q["Your question"] --> LLM["Local model<br/>(guarded client)"]
+    LLM -->|"SQL tool"| ROLE["panopticon_ask<br/>read-only role"]
+    ROLE --> VIEWS["ask.* views only"]
+    LLM -->|"DuckDB tool"| DK["DuckDB<br/>read-only, no outside access"]
+    LLM -->|"search, record reads"| HELP["API search helpers"]
+    ROLE -. "cannot read" .- HIDDEN["Raw tables, secrets,<br/>hinge_events"]
+```
+
+## Daily measures
+
+`importers/analyze.py` (hourly) counts each source's records per local day into `daily_series`.
+`api/dailystats.py` names, groups and gives units to every measure. The Analytics page draws them by family,
+and `ask.daily` exposes them to Ask (minus filtered sources). A new measure needs an entry in each.
+
+```mermaid
+flowchart LR
+    SRC["Importers and pullers"] --> TBL[("Source tables")]
+    TBL --> AN["analyze.py<br/>(hourly)"]
+    AN --> DS[("daily_series")]
+    DS --> PAGE["Analytics page"]
+    DS --> INS["Insights and digests"]
+    DS --> ASKD["ask.daily<br/>(minus hidden sources)"]
+```
+
+## Upgrades
+
+`schema.sql` is additive and re-applied on every deploy, so most upgrades need nothing. A change that cannot be
+additive ships as `deploy/migrations/NNNN-*.sh` (dry run, then apply, then optionally finish or roll back) and an
+**Upgrade** line in [CHANGELOG.md](CHANGELOG.md). `panopticon_meta` records the deployed release and
+`GET /api/version` returns it.
 
 ## Sign-in
 
