@@ -6,6 +6,8 @@ Every source Panopticon reads, in one place. **Ask** is the language model that 
 only the views in the `ask` schema (`sql/schema.sql`), so the last column is the privacy line for each source.
 Add a row here whenever you add a source ([AGENTS.md](../AGENTS.md), section 6).
 
+Every source here is either **automatic** (a timer or device pushes it) or an **occasional export** you drop in. None needs daily input from you; that is deliberate (see [ARCHITECTURE.md](../ARCHITECTURE.md#design-principle-hands-off)).
+
 How a secret is stored depends on `SECRETS_BACKEND`: a file `/etc/panopticon/secrets.d/<folder>.env` (`env`) or a
 folder `/<folder>` in Infisical. A job receives only its own folder. Every setting is declared in
 `deploy/settings.py`; `.env.example` is generated from it.

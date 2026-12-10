@@ -6,6 +6,17 @@ How the pieces fit together, and where they live on the host.
 
 **Contents:** [Data flow](#data-flow) · [The pieces](#the-pieces) · [What Ask can reach](#what-ask-can-reach) · [Daily measures](#daily-measures) · [Upgrades](#upgrades) · [Sign-in](#sign-in) · [Secrets](#secrets) · [On the host](#on-the-host)
 
+## Design principle: hands-off
+
+The priority is data that needs no daily effort from you, in two kinds:
+
+- **Automated.** Pullers on timers, device companions and location feeds that run in the background.
+- **Infrequent exports.** Archives you request and drop in the inbox once in a while; the router does the rest.
+
+Daily manual logging (mood tracking, journals, habit check-ins) is out of scope. It would make the system depend
+on your discipline, and gaps in it would quietly distort every pattern and digest. A new source should arrive by
+one of the two routes above, with no routine chore attached.
+
 ## Data flow
 
 ```mermaid

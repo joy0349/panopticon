@@ -15,6 +15,11 @@ a FastAPI backend serves a React single-page app; a **local** language model ans
 digests. The data is the most sensitive thing the author owns, so every decision below favours **safety over
 convenience**, then **idempotence**, then features.
 
+> [!IMPORTANT]
+> **Hands-off first.** Favour automated sources and infrequent exports. Do not add features that need the user to
+> log something daily (mood, journal, habits, check-ins), and do not add sources whose only input is manual entry.
+> When two designs fit, choose the one that asks the user to do less.
+
 ## 2. Hard rules (do not break these)
 
 > [!IMPORTANT]

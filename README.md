@@ -36,6 +36,12 @@ Spotify, Dropbox, SimpleFIN); each does nothing until you configure it. Model ca
 > needed for photos, documents and Ask; expect to adapt paths and units for them. Support is best-effort by one
 > person; there is no support service.
 
+> [!IMPORTANT]
+> **Hands-off by design.** Panopticon is for data that arrives on its own or in occasional bulk: exports you drop
+> in now and then (a yearly Takeout, a Hinge or Instagram archive) and sources that sync in the background
+> (GitHub, bank feeds, location, health, photos). It deliberately has **no daily logging**: no mood tracker, no
+> journal prompts, no check-ins. If a source needs you to type something every day, it does not belong here.
+
 ## Contents
 
 - [Features](#features)
