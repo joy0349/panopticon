@@ -81,6 +81,11 @@ apply() {
   se="$R/etc/panopticon/site.env"
   if [ -f "$se" ]; then
     grep -q '^IMMICH_DB_USER=' "$se" || run bash -c "printf 'IMMICH_DB_USER=life_ro\n' >> '$se'"
+    # the old mail script carried the relay host in its own config; the new one reads it from here
+    if ! grep -q '^MAIL_RELAY_HOST=' "$se"; then
+      h=$(sed -n 's/.*TCP4:\([^: ]*\):1143.*/\1/p' "$R/opt/life/etc/mbsyncrc" 2>/dev/null | head -n 1 || true)
+      case "$h" in ''|*'$'*) say "MAIL_RELAY_HOST not found in the old mbsyncrc: set it in site.env";; *) run bash -c "printf 'MAIL_RELAY_HOST=%s\n' '$h' >> '$se'";; esac
+    fi
     grep -q '^GOLD_DB=.*life\.duckdb' "$se" && run sed -i 's#/life\.duckdb#/panopticon.duckdb#' "$se"
     grep -q '^LAST_RUN_FILE=.*/var/lib/life/' "$se" && run sed -i 's#/var/lib/life/#/var/lib/panopticon/#' "$se"
   else say "no site.env: skipped"; fi

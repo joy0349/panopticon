@@ -9,6 +9,8 @@ The Android app (`clients/android`) has its own `versionName`.
 
 ## Unreleased
 
+- Migration 0001 now copies the mail relay host from the old mbsyncrc into `site.env` as `MAIL_RELAY_HOST` (the renamed mail script needs it set).
+
 - Sources: "last update" for sources read from the analytics store (mail, bank, photos) is shown in your time zone, not as UTC, and "today" follows your calendar day. The pipeline panel names the failed steps instead of a blank "Last failure".
 
 - Sources: the Instagram (Dropbox) row counts every file ever taken, not only those still in Dropbox. Once an export is imported the Dropbox copy is deleted, which used to make the row read "no data, never".
