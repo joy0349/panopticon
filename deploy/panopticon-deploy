@@ -155,5 +155,6 @@ systemctl start panopticon-router.path panopticon-router.timer panopticon-faces.
 # the Caddyfile takes its host names from the same file the caddy service reads (drop-in caddy.service.d/site.conf)
 # shellcheck source=/dev/null
 (set -a; . <(grep -E '^(PANOPTICON_HOST|AUTHENTIK_UPSTREAM|PAPERLESS_ORIGIN)=' /etc/panopticon/site.env); caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null)
+systemctl enable -q caddy   # a host that disabled the stock service would otherwise lose it at the next boot
 systemctl restart caddy
 systemctl is-active panopticon-api caddy panopticon-router.path panopticon-router.timer
