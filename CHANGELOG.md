@@ -17,6 +17,7 @@ The Android app (`clients/android`) has its own `versionName`.
   client-supplied `X-Forwarded-For`.
 - Security: API answers carry `nosniff`, `Referrer-Policy` and `X-Frame-Options` by default; sign-out is now `POST /api/auth/logout` (a link can no longer sign you out; the web app handles this); export archives refuse a file over 512 MB unpacked or a compression ratio over 200 (`parsers.read_member`).
 - Security: an upload can only be continued, read or cancelled by the user who started it, and half-sent uploads older than 7 days are removed when a new upload starts.
+- `GET /api/version` (signed-in) returns the deployed version; the deploy installs `VERSION`.
 - Fix: accent colour swatch ring was clipped in Settings.
 
 ## 0.1.0 - 2026-12-10

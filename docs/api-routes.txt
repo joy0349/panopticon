@@ -95,3 +95,4 @@ GET /api/timeline/density
 POST /api/uploads
 DELETE /api/uploads/{upload_id}
 PATCH /api/uploads/{upload_id}
+GET /api/version

@@ -251,6 +251,21 @@ async def me(request: Request):
     return {k: u[k] for k in ("username", "name", "email", "groups")}
 
 
+def _version() -> str:
+    """The release the host was deployed from (`panopticon-deploy` installs VERSION next to the code)."""
+    for base in (pathlib.Path(__file__).resolve().parent.parent, pathlib.Path("/opt/panopticon")):
+        try:
+            return (base / "VERSION").read_text().strip()[:40] or "unknown"
+        except OSError:
+            continue
+    return "unknown"
+
+
+@app.get("/api/version")
+async def version():
+    return {"version": _version()}
+
+
 # ---------- overview ----------
 @app.get("/api/overview")
 async def overview():

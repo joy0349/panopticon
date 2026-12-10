@@ -15,6 +15,7 @@ install -d -o portal -g portal -m 755 /var/lib/panopticon/trigger
 sudo_touch=/var/lib/panopticon/trigger/upload-done; [ -e $sudo_touch ] || install -o portal -g portal -m 644 /dev/null $sudo_touch
 test -f /etc/panopticon/panopticon.env || { echo "missing /etc/panopticon/panopticon.env" >&2; exit 1; }
 install -m 644 "$src/api/app.py" /opt/panopticon/api/app.py
+install -m 644 "$src/VERSION" /opt/panopticon/VERSION
 install -m 644 "$src/api/localauth.py" /opt/panopticon/api/localauth.py
 install -m 755 "$src/router/router.py" /opt/panopticon/router/router.py
 install -m 644 "$src/importers/parsers.py" /opt/panopticon/importers/parsers.py
