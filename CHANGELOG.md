@@ -11,6 +11,7 @@ The Android app (`clients/android`) has its own `versionName`.
 
 - The host's old `life` names become `panopticon` names: `/opt/life` to `/opt/panopticon-pipeline`, `/etc/life/identity.env` to `/etc/panopticon/identity.env`, `/var/lib/life` to `/var/lib/panopticon`, `life.duckdb` to `panopticon.duckdb`, the `.life-mounted` marker to `.panopticon-mounted`, the `life-*` scripts and units to `panopticon-*`, the dbt project and profile to `panopticon`, and `LIFE_BIN`, `LIFE_LOCK`, `LIFE_STATUS` to `PANOPTICON_*`.
   **Upgrade:** run `deploy/migrations/0001-rename-life.sh` (dry run first, then `--apply`) as root on the host before `panopticon-deploy`. It keeps the old names until you run `--finish`, and `--rollback` undoes it.
+- `schema.sql` adds `panopticon_meta`; the deploy records the release in it and `GET /api/version` returns it as `deployed`.
 - New setting `IMMICH_DB_USER` (default `panopticon_ro`) for the read-only Immich role. The migration sets it to `life_ro` in `site.env`, so an existing role keeps working; rename the role later with `pipeline/scripts/immich-panopticon-ro.sql` if you want.
 
 ## 0.9.0 - 2026-12-10

@@ -988,3 +988,11 @@ create table if not exists local_users (
 );
 create unique index if not exists local_users_lower on local_users (lower(username));
 grant select, insert, update, delete on local_users to portal;
+
+-- what the host knows about itself: the release the last deploy installed (written by panopticon-deploy)
+create table if not exists panopticon_meta (
+  key        text primary key,
+  value      text not null,
+  updated_at timestamptz not null default now()
+);
+grant select on panopticon_meta to portal;

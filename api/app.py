@@ -265,7 +265,15 @@ def _version() -> str:
 
 @app.get("/api/version")
 async def version():
-    return {"version": _version()}
+    """The code's version, and the release the last deploy recorded in the database (they differ only mid-upgrade)."""
+    def recorded() -> str | None:
+        try:
+            with psycopg.connect(PG_DSN, connect_timeout=3) as conn:
+                row = conn.execute("select value from panopticon_meta where key = 'release'").fetchone()
+            return row[0] if row else None
+        except psycopg.Error:
+            return None
+    return {"version": _version(), "deployed": await run_in_threadpool(recorded)}
 
 
 # ---------- overview ----------

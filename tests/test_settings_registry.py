@@ -21,7 +21,7 @@ READS = [
     (r'\$\{([A-Z][A-Z0-9_]+)(?::[-?+=][^}]*)?\}', "sh"),
 ]
 # read by code but not configuration: locals of a script, or values a tool is handed on its command line
-INTERNAL = {"DB", "PORTAL_USER", "PYTHONWARNINGS", "TZ", "PANOPTICON_BIN", "PANOPTICON_LOCK", "PANOPTICON_STATUS"}
+INTERNAL = {"DB", "PORTAL_USER", "PYTHONWARNINGS", "TZ", "PANOPTICON_BIN", "PANOPTICON_LOCK", "PANOPTICON_STATUS", "MIG_ROOT", "MIG_SRC", "MIG_SYSTEMCTL"}
 SKIP_PREFIX = ("tests/", "web/package-lock", "LICENSE", "CHANGELOG", "README", "ARCHITECTURE", "AGENTS", "docs/", "ci/")
 
 

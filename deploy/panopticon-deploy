@@ -106,6 +106,11 @@ runuser -u postgres -- psql -Atc "select 1 from pg_database where datname='panop
 enc=$(runuser -u postgres -- psql -Atc "select pg_encoding_to_char(encoding) from pg_database where datname='panopticon'")
 [ "$enc" = UTF8 ] || { echo "database panopticon is $enc, expected UTF8" >&2; exit 1; }
 runuser -u postgres -- psql -q -d panopticon -v ON_ERROR_STOP=1 -f "$src/sql/schema.sql"
+release=$(tr -d '\n' < "$src/VERSION")
+[[ $release =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "VERSION has odd characters: $release" >&2; exit 1; }
+# psql -c does not interpolate variables, so the (validated) value goes in through stdin
+printf "insert into panopticon_meta (key, value) values ('release', '%s') on conflict (key) do update set value = excluded.value, updated_at = now();\n" "$release" \
+  | runuser -u postgres -- psql -q -d panopticon -v ON_ERROR_STOP=1
 
 # web build as `portal`, published to /srv/local/portal/current (Caddy reads it via group caddy)
 build=/var/lib/panopticon/web
