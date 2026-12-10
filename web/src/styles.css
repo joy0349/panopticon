@@ -1140,7 +1140,7 @@ a.pn-stat-link:hover dd:first-of-type { color: var(--pn-accent); }
 .pn-crumb-leaf { overflow: hidden; text-overflow: ellipsis; max-width: 22em; }
 
 /* Settings */
-.pn-swatches { display: flex; gap: var(--pn-3); }
+.pn-swatches { display: flex; gap: var(--pn-3); padding: 4px 4px 0; } /* room for the selected ring (4px) inside the clipping .pn-block */
 /* .pn-block clips its overflow: leave room under controls for the selected ring and focus outlines */
 .pn-settings .pn-block-body { padding-bottom: 6px; }
 .pn-swatchbtn { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
