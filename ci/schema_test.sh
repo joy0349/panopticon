@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # The runner image already has an older PostgreSQL on 5432, so the new 17 cluster may sit on another port:
-# "start" finds it and exports PGPORT through GITHUB_ENV for the next step.
+# "start" makes its own cluster on port 5442 and exports PGPORT through GITHUB_ENV for the next step.
 PORT=${PGPORT:-5432}
 PSQL=${PSQL:-"sudo -u postgres psql -p $PORT"}
 CREATEDB=${CREATEDB:-"sudo -u postgres createdb -p $PORT"}
@@ -17,12 +17,13 @@ start)
   sudo apt-get install -y -qq postgresql-common
   sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
   sudo apt-get install -y -qq postgresql-17 postgresql-17-postgis-3 postgresql-17-pgvector
-  sudo pg_ctlcluster 17 main start || true
+  # Make our own cluster instead of relying on what the package created: the runner image has an older
+  # PostgreSQL, so the packaged "main" cluster may be missing or on another port.
+  sudo pg_dropcluster --stop 17 main 2>/dev/null || true
+  sudo pg_createcluster 17 ci -p 5442 --start
   pg_lsclusters
-  PORT=$(pg_lsclusters -h | awk '$1 == 17 && $2 == "main" {print $3}')
-  [ -n "$PORT" ] || { echo "no PostgreSQL 17 cluster was created" >&2; exit 1; }
-  [ -z "${GITHUB_ENV:-}" ] || echo "PGPORT=$PORT" >> "$GITHUB_ENV"
-  sudo -u postgres psql -p "$PORT" -c "select version()"
+  [ -z "${GITHUB_ENV:-}" ] || echo "PGPORT=5442" >> "$GITHUB_ENV"
+  sudo -u postgres psql -p 5442 -c "select version()"
   ;;
 apply-twice)
   $CREATEDB panopticon
