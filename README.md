@@ -1,5 +1,7 @@
 # Panopticon
 
+[![CI](https://github.com/joy0349/panopticon-self/actions/workflows/ci.yml/badge.svg)](https://github.com/joy0349/panopticon-self/actions/workflows/ci.yml)
+
 A self-hosted personal-data platform. It pulls your own data (messages, mail, calendar, location, health,
 photos, bank transactions, screen time, documents) into one PostgreSQL database that you run, and gives you a
 portal to browse it: timeline, map, analysis, and an **Ask** page where a *local* language model answers
@@ -10,7 +12,8 @@ a weather lookup (position rounded to ~10 km) and whatever you point a source at
 
 > **Status:** the author's working system, published as-is. It assumes a Debian/Proxmox container, Immich,
 > Paperless-ngx and a local GPU model server. Expect to adapt paths and units. Design notes:
-> [ARCHITECTURE.md](ARCHITECTURE.md). Contributing, or pointing a coding agent at it: [AGENTS.md](AGENTS.md).
+> [ARCHITECTURE.md](ARCHITECTURE.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md); pointing a coding agent at it: [AGENTS.md](AGENTS.md).
+> Support is best-effort by one person; there is no support service. Security reports: [SECURITY.md](SECURITY.md).
 
 ## Features
 
@@ -55,6 +58,7 @@ a weather lookup (position rounded to ~10 km) and whatever you point a source at
 | `pipeline/` | collectors, dbt project and helper scripts that build the DuckDB marts |
 | `clients/android/`, `clients/windows/` | phone companion; PC uploader and connect scripts |
 | `tools/face-bench/` | scripts that put the face recogniser Panopticon expects into Immich (and undo it) |
+| `docs/` | [API.md](docs/API.md) (device ingest contract), [LAYOUT.md](docs/LAYOUT.md) (paths, users, units), `api-routes.txt` (route snapshot) |
 | `tests/` | `python -m unittest discover -s tests` (stdlib, synthetic data) |
 
 ## Quick start

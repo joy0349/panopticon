@@ -52,6 +52,8 @@ convenience**, then **idempotence**, then features.
 | `deploy/` | systemd units/timers, `panopticon-deploy`, `Caddyfile`, secrets library, Paperless compose |
 | `pipeline/` | The older path: collectors to Parquet, dbt (`analytics/`) to DuckDB marts |
 | `clients/` | Android (Kotlin) and Windows (PowerShell) companions |
+| `deploy/settings.py` | The registry of every environment variable; `.env.example` is generated from it (`python deploy/settings.py example`). Add settings there, never read an undeclared variable |
+| `docs/` | `API.md` (ingest contract, pinned by `tests/test_ingest_contract.py`), `LAYOUT.md`, `api-routes.txt` (route snapshot: regenerate with `python tests/test_api_surface.py --write`) |
 | `tests/` | `unittest`, stdlib only, synthetic data |
 
 ## 4. Architectural decisions and why
