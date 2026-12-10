@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Turn a clean Debian 13 (or Ubuntu 24.04+) host into a working Panopticon with local sign-in.
+# Run as root from a checkout of this repository:
+#
+#   sudo deploy/panopticon-bootstrap [--url https://panopticon.example.com] [--tz Europe/Berlin] [--admin NAME]
+#
+#   --url URL    the address people will type (default http://localhost:8081). An https:// address means a TLS
+#                front (tailscale serve, a load balancer, ...) forwards to 127.0.0.1:8081; http:// turns the
+#                secure-cookie flag off, which is only right for a local test.
+#   --tz ZONE    time zone for "local day" (default UTC)
+#   --admin NAME first user (default admin); a random password is printed once
+#
+# What it does: installs PostgreSQL with PostGIS and pgvector, Caddy, Python, Node; creates the system users and
+# directories; writes /etc/panopticon/{site,panopticon}.env (AUTH_MODE=local, no model server); copies the
+# repository to /opt/panopticon/src and runs panopticon-deploy --install. Safe to run again: existing env files
+# are kept. Not done here: a model server (Ask and digests stay off until LLM_* are set), Immich, Paperless and
+# the other sources (see .env.example), and TLS (put a TLS front in front of 127.0.0.1:8081).
+set -euo pipefail
+
+url=http://localhost:8081
+tz=UTC
+admin=admin
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --url) url=${2:?}; shift 2;;
+    --tz) tz=${2:?}; shift 2;;
+    --admin) admin=${2:?}; shift 2;;
+    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
+    *) echo "unknown option $1" >&2; exit 2;;
+  esac
+done
+[ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
+repo=$(cd "$(dirname "$0")/.." && pwd)
+[ -f "$repo/VERSION" ] && [ -f "$repo/sql/schema.sql" ] || { echo "run this from a checkout of the repository" >&2; exit 1; }
+[[ $url =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || { echo "--url must look like https://host[:port]" >&2; exit 2; }
+[[ $tz =~ ^[A-Za-z0-9_+/-]+$ ]] && [ -e "/usr/share/zoneinfo/$tz" ] || { echo "unknown time zone: $tz (try Region/City)" >&2; exit 2; }
+[[ $admin =~ ^[A-Za-z0-9._-]{1,40}$ ]] || { echo "--admin must be letters, digits, . _ -" >&2; exit 2; }
+host=${url#*://}; host=${host%%:*}
+step() { printf '\n== %s\n' "$*"; }
+
+step "packages"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq postgresql caddy python3 python3-venv python3-pip nodejs npm curl ca-certificates openssl tar >/dev/null
+pgver=$(ls /usr/lib/postgresql | sort -n | tail -1)
+[ "${pgver:-0}" -ge 16 ] || { echo "PostgreSQL $pgver is too old (need 16 or newer)" >&2; exit 1; }
+apt-get install -y -qq "postgresql-$pgver-postgis-3" "postgresql-$pgver-pgvector" >/dev/null
+systemctl enable --now postgresql >/dev/null 2>&1 || true
+for _ in $(seq 1 30); do runuser -u postgres -- psql -Atc 'select 1' >/dev/null 2>&1 && break; sleep 1; done
+runuser -u postgres -- psql -Atc 'select 1' >/dev/null || { echo "PostgreSQL is not answering" >&2; exit 1; }
+node_major=$(node -p 'process.versions.node.split(".")[0]')
+[ "$node_major" -ge 20 ] || { echo "Node $node_major is too old for the web build (need 20 or newer)" >&2; exit 1; }
+systemctl disable --now caddy >/dev/null 2>&1 || true   # panopticon-deploy starts it with our Caddyfile
+
+step "users and directories"
+for g in collector analytics; do getent group $g >/dev/null || groupadd --system $g; done
+id collector >/dev/null 2>&1 || useradd --system --gid collector --home-dir /home/collector --create-home --shell /usr/sbin/nologin collector
+id analytics >/dev/null 2>&1 || useradd --system --gid analytics --home-dir /var/lib/analytics --create-home --shell /usr/sbin/nologin analytics
+id portal >/dev/null 2>&1 || useradd --system --home-dir /var/lib/panopticon --create-home --shell /usr/sbin/nologin portal
+usermod -aG collector,analytics portal
+# data lives under /srv/personal-data (raw files) and /srv/local (working copies); the sentinel file tells the
+# units that the storage is really mounted. Put these on the disks you want before the first run if you like.
+install -d -m 755 /srv/personal-data /srv/local
+install -d -o collector -g collector -m 2770 /srv/personal-data/bronze /srv/personal-data/bronze/inbox \
+  /srv/personal-data/bronze/inbox/incoming /srv/personal-data/bronze/inbox/complete /srv/personal-data/bronze/inbox/failed \
+  /srv/personal-data/bronze/phone
+install -d -o collector -g collector -m 2770 /srv/local/gold /srv/local/silver /srv/local/scratch /srv/local/staging
+[ -e /srv/personal-data/.panopticon-mounted ] || install -m 644 /dev/null /srv/personal-data/.panopticon-mounted
+
+step "settings (existing files are kept)"
+install -d -m 750 -g portal /etc/panopticon
+if [ ! -e /etc/panopticon/site.env ]; then
+  secure=1; [ "${url%%://*}" = http ] && secure=0
+  cat > /etc/panopticon/site.env <<EOF
+PUBLIC_URL=$url
+AUTH_MODE=local
+COOKIE_SECURE=$secure
+DEFAULT_TZ=$tz
+PANOPTICON_HOST=$host
+EOF
+fi
+if [ ! -e /etc/panopticon/panopticon.env ]; then
+  umask 027
+  ask_pw=$(openssl rand -hex 24)
+  cat > /etc/panopticon/panopticon.env <<EOF
+SESSION_SECRET=$(openssl rand -hex 32)
+ASK_PG_DSN=host=127.0.0.1 dbname=panopticon user=panopticon_ask password=$ask_pw
+EOF
+  new_ask_pw=$ask_pw
+fi
+chgrp portal /etc/panopticon/site.env /etc/panopticon/panopticon.env
+chmod 640 /etc/panopticon/site.env /etc/panopticon/panopticon.env
+install -d /etc/systemd/system/caddy.service.d
+printf '[Service]\nEnvironmentFile=/etc/panopticon/site.env\n' > /etc/systemd/system/caddy.service.d/site.conf
+
+step "install the code and deploy"
+install -d -m 755 /opt/panopticon/src
+if [ "$repo" != /opt/panopticon/src ]; then
+  tar -C "$repo" --exclude=.git --exclude=node_modules --exclude='web/dist' -cf - . | tar -C /opt/panopticon/src -xf -
+fi
+install -m 755 /opt/panopticon/src/deploy/panopticon-deploy /usr/local/sbin/panopticon-deploy
+python3 /opt/panopticon/src/deploy/settings.py check /etc/panopticon || true
+/usr/local/sbin/panopticon-deploy --install
+
+step "database roles"
+if [ -n "${new_ask_pw:-}" ]; then
+  # the password goes in through stdin so it never shows in a process list
+  printf "alter role panopticon_ask password '%s';\n" "$new_ask_pw" | runuser -u postgres -- psql -q -d panopticon -v ON_ERROR_STOP=1
+fi
+systemctl restart panopticon-api
+
+step "first user"
+admin_pw=
+if [ -z "$(runuser -u portal -- /opt/panopticon/venv/bin/python /opt/panopticon/api/localauth.py list)" ]; then
+  admin_pw=$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)
+  printf '%s' "$admin_pw" | runuser -u portal -- /opt/panopticon/venv/bin/python -c '
+import sys
+sys.path.insert(0, "/opt/panopticon/api")
+import localauth, psycopg
+pw = sys.stdin.read()
+with psycopg.connect("dbname=panopticon") as c:
+    c.execute("insert into local_users (username, password_hash) values (%s, %s)", (sys.argv[1], localauth.hash_password(pw)))
+' "$admin"
+fi
+
+step "done"
+systemctl is-active postgresql panopticon-api caddy
+echo
+echo "Panopticon $(cat /opt/panopticon/VERSION) is listening on 127.0.0.1:8081 (public address: $url)."
+if [ -n "$admin_pw" ]; then
+  echo "Sign in as '$admin' with the password below. It is shown once; change it with: panopticon-user passwd $admin"
+  echo "  $admin_pw"
+else
+  echo "Users already exist; manage them with: panopticon-user list|add|passwd NAME"
+fi
+echo "Next: put a TLS front in front of 127.0.0.1:8081 for an https address; set LLM_* in /etc/panopticon/site.env"
+echo "for Ask and digests; see .env.example for the other sources. Check the files: python3 /opt/panopticon/src/deploy/settings.py check /etc/panopticon"
