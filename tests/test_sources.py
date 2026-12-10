@@ -84,6 +84,13 @@ class Manual(unittest.TestCase):
         self.assertEqual(row(NOW - dt.timedelta(days=200), 1)["state"], "due")
         self.assertEqual(row(None, 0)["state"], "empty")
 
+    def test_hinge_is_listed_and_due_after_a_year(self):
+        def row(last, files):
+            return {r["id"]: r for r in sources.manual({"hinge": last} if last else {}, {"hinge": files}, NOW)}["hinge"]
+        self.assertEqual((row(NOW - dt.timedelta(days=100), 1)["name"], row(NOW - dt.timedelta(days=100), 1)["state"]), ("Hinge", "ok"))
+        self.assertEqual(row(NOW - dt.timedelta(days=400), 1)["state"], "due")
+        self.assertEqual(row(None, 0)["state"], "empty")
+
     def test_outlook_files_are_listed(self):
         row = {r["id"]: r for r in sources.manual({}, {}, NOW)}["outlook-pst"]
         self.assertEqual((row["name"], row["state"], row["automatic"]), ("Outlook mail (.pst)", "empty", False))
