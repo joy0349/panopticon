@@ -1,0 +1,11 @@
+version: 2
+sources:
+  - name: linkedin
+    tables:
+      # one part per parsed export; later exports repeat earlier rows, so silver dedupes
+      - name: connections
+        config:
+          external_location: "read_parquet('/srv/personal-data/bronze/linkedin/parsed/connections/part-*.parquet', union_by_name=true)"
+      - name: messages
+        config:
+          external_location: "read_parquet('/srv/personal-data/bronze/linkedin/parsed/messages/part-*.parquet', union_by_name=true)"

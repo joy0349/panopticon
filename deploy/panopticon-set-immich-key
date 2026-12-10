@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host. Reads an Immich API key (hidden prompt, never echoed), checks that
+# it can read assets, stores it in the portal's env file and restarts the API.
+# With SECRETS_BACKEND=infisical (or env) prefer storing IMMICH_API_KEY in the secrets folder /immich instead;
+# this script is for keeping the key in the portal's env file.
+# Create the key in Immich: Account settings -> API keys, permissions asset.read and asset.view.
+set -euo pipefail
+env_file=/etc/panopticon/panopticon.env
+url=$(sed -n 's/^IMMICH_URL=//p' "$env_file")
+url=${url:-http://127.0.0.1:2283}
+read -rsp "Immich API key: " key; echo
+[[ "$key" =~ ^[A-Za-z0-9]{20,128}$ ]] || { echo "that does not look like an Immich API key" >&2; exit 1; }
+# A made-up asset id: Immich answers 400 when the key holds the permission, 401/403 when not.
+# (/api/assets/statistics would need the extra permission asset.statistics.)
+probe() { printf 'header = "x-api-key: %s"
+' "$key" | curl -s -o /dev/null -w '%{http_code}' -K - "$url/api/assets/00000000-0000-4000-8000-000000000000$1"; }
+for path in "" "/thumbnail"; do
+  code=$(probe "$path")
+  [ "$code" = 400 ] || { echo "Immich refused the key (HTTP $code); it needs asset.read and asset.view" >&2; exit 1; }
+done
+tmp=$(mktemp /etc/panopticon/.env.XXXXXX)
+grep -v -E '^IMMICH_(URL|API_KEY)=' "$env_file" > "$tmp"
+printf 'IMMICH_URL=%s\nIMMICH_API_KEY=%s\n' "$url" "$key" >> "$tmp"
+chown root:portal "$tmp"; chmod 640 "$tmp"; mv "$tmp" "$env_file"
+systemctl restart panopticon-api
+echo "saved; photo thumbnails are enabled"

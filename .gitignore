@@ -1,0 +1,26 @@
+# dependencies and build output
+node_modules/
+dist/
+build/
+.gradle/
+.kotlin/
+local.properties
+__pycache__/
+*.pyc
+*.tsbuildinfo
+.venv/
+venv/
+
+# built or proprietary binaries (the Samsung Health SDK is not redistributable)
+*.apk
+*.aar
+
+# data and secrets never belong here
+*.duckdb
+*.parquet
+*.npz
+*.dump
+.env
+.env.*
+!.env.example
+web/.env.local

@@ -1,0 +1,12 @@
+version: 2
+sources:
+  - name: mail
+    tables:
+      - name: parsed
+        config:
+          external_location: "read_parquet('/srv/personal-data/bronze/proton-mail/parsed/part-*.parquet', union_by_name=true)"
+          # newest arrival, so a stalled Bridge or sync shows up here
+          loaded_at_field: "timezone('UTC', sent_at)"
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 7, period: day}

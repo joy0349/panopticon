@@ -1,0 +1,22 @@
+[Unit]
+Description=Panopticon analysis (visits, daily measures, insights, weekly summary)
+After=postgresql.service
+RequiresMountsFor=/srv/personal-data /srv/local
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+User=collector
+Group=collector
+# read-only use of the gold analytics tables
+SupplementaryGroups=analytics
+ExecStart=/opt/panopticon/venv/bin/python /opt/panopticon/importers/analyze.py
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# arithmetic over local data: only the database socket
+RestrictAddressFamilies=AF_UNIX

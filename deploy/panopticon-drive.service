@@ -1,0 +1,21 @@
+[Unit]
+Description=Panopticon pickup of Instagram exports from Dropbox
+After=network-online.target postgresql.service
+Wants=network-online.target
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+User=collector
+Group=collector
+UMask=0027
+ExecStart=/opt/panopticon/venv/bin/python /opt/panopticon/importers/drive_pull.py
+TimeoutStartSec=12h
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/srv/personal-data/bronze /var/lib/panopticon-drive

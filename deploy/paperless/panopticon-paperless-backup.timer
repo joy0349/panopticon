@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly Paperless database backup
+
+[Timer]
+OnCalendar=*-*-* 08:10:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

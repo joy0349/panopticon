@@ -1,0 +1,9 @@
+[Unit]
+Description=Hourly check whether the weekly summary needs rewriting
+
+[Timer]
+OnCalendar=*-*-* *:35
+Persistent=true
+
+[Install]
+WantedBy=timers.target

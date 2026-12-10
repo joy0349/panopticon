@@ -1,0 +1,10 @@
+[Unit]
+Description=Keep mail documents moving into Paperless
+
+[Timer]
+OnBootSec=35min
+OnCalendar=*-*-* *:05,35,50
+Persistent=true
+
+[Install]
+WantedBy=timers.target

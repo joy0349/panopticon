@@ -1,0 +1,25 @@
+[Unit]
+Description=Panopticon ingestion (phone sweep, inbox router, importers)
+RequiresMountsFor=/srv/personal-data
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+User=collector
+Group=collector
+UMask=0027
+ExecStart=/usr/bin/flock -n /run/panopticon/router.lock /opt/panopticon/venv/bin/python /opt/panopticon/importers/run.py
+RuntimeDirectory=panopticon
+RuntimeDirectoryPreserve=yes
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# one path: separate ReadWritePaths are separate mounts, and rename() across them fails (EXDEV)
+ReadWritePaths=/srv/personal-data/bronze
+# the two Paperless folders, as one mount so that the final rename works; absent until set up
+ReadWritePaths=-/srv/local/paperless
+# PST extraction scratch (plaintext mail), on the encrypted volume; create it as collector:collector 700
+ReadWritePaths=-/srv/local/scratch

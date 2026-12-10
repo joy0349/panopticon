@@ -1,0 +1,13 @@
+[Unit]
+Description=Panopticon sync of the operator's own %i account (read only; key from Infisical)
+After=network-online.target postgresql.service
+Wants=network-online.target
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+# root only to read the Infisical identity; the importer itself runs as `collector`
+ExecStart=/usr/local/sbin/panopticon-pull %i
+TimeoutStartSec=1h
+Nice=10

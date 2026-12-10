@@ -1,0 +1,10 @@
+version: 2
+sources:
+  - name: identity
+    tables:
+      - name: dim_people
+        config:
+          external_location: "read_csv('/srv/personal-data/config/identity/dim_people.csv', header=true, delim=',', quote='\"', all_varchar=true)"
+      - name: person_identifiers
+        config:
+          external_location: "read_csv('/srv/personal-data/config/identity/person_identifiers.csv', header=true, delim=',', quote='\"', all_varchar=true)"

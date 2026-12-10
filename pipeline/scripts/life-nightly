@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host by life-nightly.service. A failed collector does not stop the
+# later steps (the build still runs on what is there); any failure fails the unit.
+set -uo pipefail
+bin=${LIFE_BIN:-/usr/local/sbin}
+status=${LIFE_STATUS:-/var/lib/life/last-run.txt}
+test -f /srv/personal-data/.life-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
+mkdir -p "$(dirname "$status")"
+exec 8>"${LIFE_LOCK:-/run/life-nightly.lock}"
+flock -w 600 8 || { echo "nightly run already in progress" >&2; exit 1; }  # the hourly mail fetch is short
+failed=()
+echo "started $(date -u +%FT%TZ)" > "$status"
+step() {
+  local name=$1 rc=0; shift
+  echo "=== $name"
+  "$@" || rc=$?
+  echo "$name exit=$rc" | tee -a "$status"
+  [ "$rc" -eq 0 ] || failed+=("$name")
+}
+step simplefin  "$bin/life-simplefin"
+step mail       "$bin/life-mail-sync"
+step backup     "$bin/life-backup"
+step build      "$bin/life-dbt" build
+step freshness  "$bin/life-dbt" source freshness
+echo "finished $(date -u +%FT%TZ) failed: ${failed[*]:-none}" | tee -a "$status"
+[ ${#failed[@]} -eq 0 ]

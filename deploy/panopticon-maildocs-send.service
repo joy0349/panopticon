@@ -1,0 +1,23 @@
+[Unit]
+Description=Panopticon: send waiting mail documents to Paperless
+After=postgresql.service panopticon-api.service
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+# the one service account allowed to reach Paperless
+User=portal
+Group=portal
+SupplementaryGroups=collector
+EnvironmentFile=/etc/panopticon/panopticon.env
+WorkingDirectory=/opt/panopticon/api
+ExecStart=/opt/panopticon/venv/bin/python /opt/panopticon/api/maildocs.py
+TimeoutStartSec=1h
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/srv/local/maildocs

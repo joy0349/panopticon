@@ -1,0 +1,9 @@
+[Unit]
+Description=Back up the Paperless database
+Requires=docker.service
+After=docker.service
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/panopticon-paperless-backup

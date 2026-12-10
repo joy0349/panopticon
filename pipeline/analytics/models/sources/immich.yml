@@ -1,0 +1,17 @@
+version: 2
+sources:
+  - name: immich            # schema as of Immich v3.2.2
+    database: immich
+    schema: public
+    tables:
+      - name: asset
+        config:
+          loaded_at_field: '"createdAt"'
+          freshness:
+            warn_after: {count: 3, period: day}
+            error_after: {count: 14, period: day}
+      - name: asset_exif
+      - name: asset_face
+      - name: person
+      - name: album
+      - name: album_asset

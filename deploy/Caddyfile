@@ -1,0 +1,126 @@
+# Panopticon host. Reached only through a TLS front (e.g. "tailscale serve") on the loopback ports.
+# Environment (Caddy service EnvironmentFile): PANOPTICON_HOST (public host name), AUTHENTIK_UPSTREAM
+# (host:port of the Authentik outpost, e.g. 192.168.1.5:9000), PAPERLESS_ORIGIN (public origin of Paperless).
+# :8081 = the portal. The portal API does Authentik OIDC itself; Caddy asks it
+#         (/api/auth/verify) before serving the app, so
+#         everything fails closed if the API is down.
+# :8082 = Timelinize admin fallback, gated by Authentik's embedded outpost.
+# Admin API is off: use "systemctl restart caddy", not reload.
+{
+	admin off
+	auto_https off
+}
+
+http://{$PANOPTICON_HOST:localhost}:8081 {
+	bind 127.0.0.1
+
+	# the portal is used over slow links: compress text. Only these types, so that
+	# pmtiles (range requests), pictures and file downloads pass through untouched.
+	encode {
+		zstd
+		gzip
+		match {
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type text/javascript*
+			header Content-Type application/javascript*
+			header Content-Type application/json*
+			header Content-Type image/svg+xml*
+			header Content-Type font/ttf*
+		}
+	}
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8090 {
+			header_up X-Forwarded-Proto https
+			flush_interval -1
+		}
+	}
+
+	handle {
+		route {
+			forward_auth 127.0.0.1:8090 {
+				uri /api/auth/verify
+				header_up X-Forwarded-Proto https
+			}
+			header Cache-Control "private, no-cache"
+			# build files carry a content hash in their name, so they never change. Only files
+			# that exist: a missing one falls back to index.html, which must not be kept.
+			@hashed {
+				path /assets/*
+				file {
+					root /srv/local/portal/current
+				}
+			}
+			header @hashed Cache-Control "private, max-age=31536000, immutable"
+			header Referrer-Policy "no-referrer"
+			header X-Content-Type-Options "nosniff"
+			header X-Frame-Options "DENY"
+			# self-hosted basemap (pmtiles range requests, fonts, sprites)
+			handle_path /tiles/* {
+				root * /srv/local/tiles
+				header Cache-Control "private, max-age=86400"
+				file_server
+			}
+			# the Evidence reports were retired 2026-12-04: old bookmarks land on Spending
+			@reports path /reports /reports/*
+			redir @reports /spending
+			handle {
+				root * /srv/local/portal/current
+				try_files {path} /index.html
+				file_server
+			}
+		}
+	}
+}
+
+# Timelinize (tailnet :8443). It has no login of its own, so Authentik is the gate.
+# Its public name is listed in "allowed_origins" in Timelinize's config.json.
+http://{$PANOPTICON_HOST:localhost}:8082 {
+	bind 127.0.0.1
+
+	route {
+		reverse_proxy /outpost.goauthentik.io/* http://{$AUTHENTIK_UPSTREAM:127.0.0.1:9000} {
+			header_up X-Forwarded-Proto https
+		}
+		forward_auth http://{$AUTHENTIK_UPSTREAM:127.0.0.1:9000} {
+			uri /outpost.goauthentik.io/auth/caddy
+			header_up X-Forwarded-Proto https
+		}
+		# Go profiling endpoints
+		respond /debug/* 404
+		# Timelinize falls back to Referer when there is no Origin, which would reject
+		# arriving from the sign-in page or the dashboards. API calls keep both checks.
+		@page not path /api/*
+		request_header @page -Referer
+		reverse_proxy 127.0.0.1:12002
+	}
+}
+
+# Paperless-ngx (tailnet :8444). Signed in by the Panopticon session: the portal says who it
+# is, and that name is the only one Paperless ever receives.
+http://{$PANOPTICON_HOST:localhost}:8083 {
+	bind 127.0.0.1
+
+	route {
+		# other tailnet hosts count as the same "site" to a browser: refuse their writes
+		@foreign {
+			not method GET HEAD OPTIONS
+			header Origin *
+			not header Origin {$PAPERLESS_ORIGIN:http://localhost:8444}
+		}
+		respond @foreign "cross-origin request refused" 403
+		request_header -Remote-User
+		request_header -Remote_User
+		forward_auth 127.0.0.1:8090 {
+			uri /api/auth/verify?app=documents
+			header_up X-Forwarded-Proto https
+			copy_headers X-Panopticon-User>Remote-User
+		}
+		# Django's own admin is not needed
+		respond /admin* 404
+		reverse_proxy 127.0.0.1:8000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+}

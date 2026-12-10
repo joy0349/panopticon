@@ -1,0 +1,11 @@
+[Unit]
+Description=Match phone notifications to stored records
+
+[Timer]
+OnBootSec=12min
+OnCalendar=*:25
+RandomizedDelaySec=3min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

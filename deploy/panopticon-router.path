@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the Panopticon inbox router when an upload finishes
+
+[Path]
+# The API touches this local file when an upload finishes (inotify does not see changes
+# made through the NFS mount). The timer sweep catches anything missed.
+PathModified=/var/lib/panopticon/trigger/upload-done
+Unit=panopticon-router.service
+
+[Install]
+WantedBy=multi-user.target

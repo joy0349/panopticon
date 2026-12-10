@@ -1,0 +1,18 @@
+[Unit]
+Description=Panopticon recently played tracks from Spotify
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+User=collector
+Group=collector
+ExecStart=/opt/panopticon/venv/bin/python /opt/panopticon/importers/spotify.py
+TimeoutStartSec=5min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/panopticon-spotify

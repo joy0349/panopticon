@@ -1,0 +1,11 @@
+[Unit]
+Description=Limit who can reach Paperless on loopback
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/panopticon/paperless-guard.nft
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+life:
+  target: prod
+  outputs:
+    prod:
+      type: duckdb
+      path: /srv/local/gold/life.duckdb
+      threads: 2
+      extensions: [postgres]
+      settings:
+        memory_limit: 4GB
+        TimeZone: UTC
+      attach:
+        # password comes from PGPASSWORD, injected at runtime from Infisical
+        - path: "host={{ env_var('IMMICH_DB_HOST') }} port=5432 dbname=immich user=life_ro connect_timeout=10"
+          alias: immich
+          type: postgres
+          read_only: true

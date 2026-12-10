@@ -1,0 +1,10 @@
+[Unit]
+Description=Read some receipts hourly
+
+[Timer]
+OnBootSec=15min
+OnCalendar=*-*-* *:02
+Persistent=true
+
+[Install]
+WantedBy=timers.target

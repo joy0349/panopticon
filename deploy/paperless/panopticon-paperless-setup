@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host: installs or updates Paperless-ngx from the files next to this script.
+# Idempotent. Secrets are generated once and never printed.
+#   panopticon-paperless-setup <portal user name>
+# TrueNAS must already hold <dataset>/paperless/{media,backup}, owner 100980:100980, 2750.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+user=${1:?usage: panopticon-paperless-setup <portal user name>}
+nas=/srv/personal-data/paperless
+local=/srv/local/paperless
+test -f /srv/personal-data/.life-mounted
+test -d "$nas/media" && test -d "$nas/backup"
+
+getent group paperless >/dev/null || groupadd --system --gid 980 paperless
+id paperless >/dev/null 2>&1 || useradd --system --uid 980 --gid 980 --no-create-home --shell /usr/sbin/nologin paperless
+[ "$(id -u paperless)" = 980 ]
+
+# Docker keeps its images, containers and logs on the encrypted volume
+install -d -m 755 /etc/docker /etc/systemd/system/docker.service.d
+install -m 644 "$here/daemon.json" /etc/docker/daemon.json
+install -m 644 "$here/docker-needs-storage.conf" /etc/systemd/system/docker.service.d/needs-storage.conf
+if ! command -v docker >/dev/null; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq
+  apt-get install -y -qq --no-install-recommends docker.io docker-cli docker-compose >/dev/null
+fi
+systemctl daemon-reload
+systemctl enable -q docker
+systemctl restart docker
+[ "$(docker info -f '{{.DockerRootDir}}')" = /srv/local/docker ]
+
+# 751: the importer (collector) passes through to its two folders and sees nothing else
+install -d -o root -g paperless -m 751 "$local"
+install -d -o paperless -g paperless -m 700 "$local/pgdata" "$local/redis" "$local/data" "$local/export"
+# the container gives its folders back to itself on every start, so the importer's access is an ACL
+install -d -o paperless -g paperless -m 2770 "$local/consume"
+command -v setfacl >/dev/null || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq acl >/dev/null; }
+setfacl -m u:collector:rwx "$local/consume"
+install -d -o collector -g paperless -m 2750 "$local/incoming"
+
+umask 077
+if [ ! -f /etc/panopticon/paperless.env ]; then
+  pw=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
+  key=$(python3 -c 'import secrets; print(secrets.token_urlsafe(64))')
+  printf 'PAPERLESS_SECRET_KEY=%s\nPAPERLESS_DBPASS=%s\n' "$key" "$pw" > /etc/panopticon/paperless.env
+  printf 'POSTGRES_PASSWORD=%s\n' "$pw" > /etc/panopticon/paperless-db.env
+  unset pw key
+fi
+umask 022
+
+# only Caddy, the portal API (and root) may talk to Paperless: it trusts the user name it is sent
+install -m 644 "$here/paperless-guard.nft" /etc/panopticon/paperless-guard.nft
+sed -i "s/__CADDY_UID__/$(id -u caddy)/; s/__PORTAL_UID__/$(id -u portal)/" /etc/panopticon/paperless-guard.nft
+install -m 644 "$here/panopticon-paperless-guard.service" "$here/panopticon-paperless-backup.service" \
+  "$here/panopticon-paperless-backup.timer" /etc/systemd/system/
+install -m 750 "$here/panopticon-paperless-backup" /usr/local/sbin/panopticon-paperless-backup
+systemctl daemon-reload
+systemctl enable -q --now panopticon-paperless-guard.service panopticon-paperless-backup.timer
+systemctl restart panopticon-paperless-guard.service
+
+install -d -m 755 /opt/paperless
+install -m 644 "$here/compose.yml" /opt/paperless/compose.yml
+cd /opt/paperless
+docker compose pull -q
+docker compose up -d --quiet-pull
+for _ in $(seq 1 120); do
+  [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/ || true)" != 000 ] && break
+  sleep 5
+done
+
+# the account the portal user arrives as; it has no password
+docker compose exec -T -e PORTAL_USER="$user" webserver python3 manage.py shell -c '
+import os
+from django.contrib.auth.models import User
+u, new = User.objects.get_or_create(username=os.environ["PORTAL_USER"])
+if new:
+    u.set_unusable_password()
+u.is_staff = u.is_superuser = True
+u.save()
+print("account created" if new else "account present")
+'
+
+tailscale serve status | grep -q ':8444' || tailscale serve --bg --https=8444 http://127.0.0.1:8083
+docker compose ps --format '{{.Service}} {{.State}} {{.Status}}'

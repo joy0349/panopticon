@@ -1,0 +1,15 @@
+[Unit]
+Description=Personal data platform nightly run
+After=network-online.target postgresql.service tailscaled.service
+Wants=network-online.target
+ConditionPathIsMountPoint=/srv/personal-data
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/life-nightly
+TimeoutStartSec=2h
+# the host may be shared with other heavy jobs
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

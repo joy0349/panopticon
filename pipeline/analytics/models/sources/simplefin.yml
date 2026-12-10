@@ -1,0 +1,14 @@
+version: 2
+sources:
+  - name: simplefin
+    tables:
+      - name: txns
+        config:
+          external_location: "read_parquet('/srv/personal-data/bronze/simplefin/parsed/txns-*.parquet')"
+      - name: accounts
+        config:
+          external_location: "read_parquet('/srv/personal-data/bronze/simplefin/parsed/accounts-*.parquet')"
+          loaded_at_field: "timezone('UTC', snapshot_at)"
+          freshness:
+            warn_after: {count: 36, period: hour}
+            error_after: {count: 48, period: hour}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Fetch new mail and rebuild the mail tables
+After=network-online.target postgresql.service tailscaled.service
+Wants=network-online.target
+ConditionPathIsMountPoint=/srv/personal-data
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/life-mail-refresh
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

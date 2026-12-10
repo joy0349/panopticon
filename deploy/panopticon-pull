@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host: `panopticon-pull jellyfin|openwebui|tailscale|authentik|gateway`. Reads the user's own account on that
+# service into Panopticon as user "collector". Keys come from the configured secrets backend (folder /<name>) and exist only in the environment of this run.
+set -euo pipefail
+name=${1:-}
+case "$name" in jellyfin | openwebui | tailscale | authentik | gateway) ;; *) echo "usage: panopticon-pull jellyfin|openwebui|tailscale|authentik|gateway" >&2; exit 2 ;; esac
+test -f /srv/personal-data/.life-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
+exec 9>"/run/panopticon-pull-$name.lock"
+flock -n 9 || { echo "another $name sync is running" >&2; exit 1; }
+# non-secret site settings (URLs, time zone): only the names these importers read
+if [ -r /etc/panopticon/site.env ]; then
+  while IFS= read -r line; do export "$line"; done < <(grep -E '^(JELLYFIN_URL|OPENWEBUI_URL|AUTHENTIK_URL|GATEWAY_HOST|DEFAULT_TZ)=' /etc/panopticon/site.env || true)
+fi
+. /usr/local/lib/panopticon/secrets.sh
+export PULL="$name"
+# tailscale, authentik and gateway share one importer (importers/netsources.py <name>)
+case "$name" in tailscale | authentik | gateway) export PULL_CMD="netsources.py $name" ;; *) export PULL_CMD="$name.py" ;; esac
+
+# Secrets come from the configured backend (SECRETS_BACKEND), folder /<name>. Until the folder exists the importer
+# runs without them and records that it is waiting.
+panopticon_secrets_run "$name" --optional -- bash -c '
+  cd /tmp
+  exec setpriv --reuid=collector --regid=collector --init-groups env HOME=/home/collector PYTHONDONTWRITEBYTECODE=1 \
+    /opt/panopticon/venv/bin/python /opt/panopticon/importers/$PULL_CMD'

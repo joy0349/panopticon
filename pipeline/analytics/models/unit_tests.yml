@@ -1,0 +1,88 @@
+version: 2
+unit_tests:
+  - name: transfers_pair_once_within_window
+    model: silver_transactions
+    given:
+      - input: ref('silver_transactions_base')
+        rows:
+          - {txn_key: o1, account_id: chk, amount: -500, local_date: 2026-11-01}
+          - {txn_key: o2, account_id: chk, amount: -500, local_date: 2026-11-01}
+          - {txn_key: i1, account_id: card, amount: 500, local_date: 2026-11-02}
+          - {txn_key: i2, account_id: card, amount: 500, local_date: 2026-11-02}
+          - {txn_key: same, account_id: chk, amount: 40, local_date: 2026-11-05}
+          - {txn_key: o3, account_id: chk, amount: -40, local_date: 2026-11-05}
+          - {txn_key: late, account_id: card, amount: 40, local_date: 2026-11-20}
+    expect:
+      rows:
+        - {txn_key: o1, is_transfer: true}
+        - {txn_key: o2, is_transfer: true}
+        - {txn_key: i1, is_transfer: true}
+        - {txn_key: i2, is_transfer: true}
+        - {txn_key: same, is_transfer: false}
+        - {txn_key: o3, is_transfer: false}
+        - {txn_key: late, is_transfer: false}
+  - name: transfers_follow_wording_and_card_payments_stand_alone
+    model: silver_transactions
+    given:
+      - input: ref('silver_transactions_base')
+        rows:
+          # same amount, same day: savings to checking is one move, checking to the card another
+          - {txn_key: sav_out, account_id: sav, amount: -80, local_date: 2026-11-19, institution: SoFi, description: "To Checking"}
+          - {txn_key: chk_in, account_id: chk, amount: 80, local_date: 2026-11-19, institution: SoFi, description: "From Savings"}
+          - {txn_key: chk_out, account_id: chk, amount: -80, local_date: 2026-11-20, institution: SoFi, description: "ACH: BANK OF AMERICA"}
+          - {txn_key: card_in, account_id: boa, amount: 80, local_date: 2026-11-19, institution: Bank of America, description: "ONLINE/MOBILE PAYMENT"}
+          - {txn_key: lone, account_id: chk, amount: -900, local_date: 2026-11-04, institution: SoFi, description: "ACH: CHASE CREDIT CRD"}
+          - {txn_key: other, account_id: cc, amount: -5, local_date: 2026-11-04, institution: Chase Bank, description: "Coffee"}
+          - {txn_key: foreign, account_id: chk, amount: -70, local_date: 2026-11-04, institution: SoFi, description: "ACH: ELSEWHERE CREDIT CARD"}
+          - {txn_key: thanks, account_id: cc, amount: 60, local_date: 2026-11-04, institution: Chase Bank, description: "Payment Thank You - Web"}
+          - {txn_key: refund, account_id: cc, amount: 30, local_date: 2026-11-04, institution: Chase Bank, description: "Shop refund"}
+    expect:
+      rows:
+        - {txn_key: sav_out, is_transfer: true, transfer_pair: sav_out}
+        - {txn_key: chk_in, is_transfer: true, transfer_pair: sav_out}
+        - {txn_key: chk_out, is_transfer: true, transfer_pair: chk_out}
+        - {txn_key: card_in, is_transfer: true, transfer_pair: chk_out}
+        - {txn_key: lone, is_transfer: true, transfer_pair: null}
+        - {txn_key: other, is_transfer: false, transfer_pair: null}
+        - {txn_key: foreign, is_transfer: false, transfer_pair: null}
+        - {txn_key: thanks, is_transfer: true, transfer_pair: null}
+        - {txn_key: refund, is_transfer: false, transfer_pair: null}
+  - name: a_card_purchase_is_not_a_transfer
+    model: silver_transactions
+    given:
+      - input: ref('silver_transactions_base')
+        rows:
+          - {txn_key: buy, account_id: chk, amount: -10, local_date: 2026-09-09, institution: Wells Fargo, description: "PURCHASE   AUTHORIZED ON 09/07 SHOP"}
+          - {txn_key: reward, account_id: other, amount: 10, local_date: 2026-09-08, institution: Bank of America, description: "$10 CREDIT"}
+    expect:
+      rows:
+        - {txn_key: buy, is_transfer: false}
+        - {txn_key: reward, is_transfer: false}
+  - name: category_precedence
+    model: transactions_categorized
+    given:
+      - input: ref('silver_transactions')
+        rows:
+          - {txn_key: a, payee: "Starbucks 12"}
+          - {txn_key: b, payee: "Uber Eats"}
+          - {txn_key: c, payee: "Uber Trip"}
+          - {txn_key: d, payee: "Amazon", description: "my special shop"}
+          - {txn_key: e, payee: "Zzyzx Holdings"}
+          - {txn_key: f, payee: "Barnes"}
+      - input: ref('silver_category_overrides')
+        rows:
+          - {pattern: "special shop", category: "gifts"}
+      - input: ref('category_rules')
+        rows:
+          - {priority: 40, pattern: 'uber ?\*? ?eats', category: dining}
+          - {priority: 41, pattern: '\buber\b', category: transport}
+          - {priority: 70, pattern: 'starbucks|\bbar\b', category: dining}
+          - {priority: 110, pattern: 'amazon', category: shopping}
+    expect:
+      rows:
+        - {txn_key: a, category: dining}
+        - {txn_key: b, category: dining}
+        - {txn_key: c, category: transport}
+        - {txn_key: d, category: gifts}
+        - {txn_key: e, category: uncategorized}
+        - {txn_key: f, category: uncategorized}

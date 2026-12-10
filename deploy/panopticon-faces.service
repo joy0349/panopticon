@@ -1,0 +1,19 @@
+[Unit]
+Description=Panopticon face index over social exports
+RequiresMountsFor=/srv/personal-data
+ConditionPathExists=/srv/personal-data/.life-mounted
+After=postgresql.service
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+User=collector
+Group=collector
+UMask=0027
+ExecStart=/opt/panopticon/venv/bin/python /opt/panopticon/importers/social_faces.py
+Nice=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+TimeoutStartSec=6h

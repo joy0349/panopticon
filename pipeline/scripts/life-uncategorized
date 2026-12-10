@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host. Lists payees that no rule matched, so you can add overrides to
+# /srv/personal-data/config/category_overrides.csv (pattern,category). Prints your own data.
+cd /tmp
+exec setpriv --reuid=analytics --regid=analytics --init-groups env HOME=/home/analytics /opt/life/venv/bin/python - <<'PY'
+import duckdb
+c = duckdb.connect('/srv/local/gold/life.duckdb', read_only=True)
+rows = c.sql("""
+    select coalesce(payee, description) as who, count(*), sum(-amount)
+    from transactions_categorized
+    where category = 'uncategorized' and amount < 0 and not is_transfer and not is_investment
+    group by 1 order by 3 desc
+""").fetchall()
+for who, n, total in rows:
+    print(f"{total:>10.2f}  {n:>3}x  {who[:70] if who else ''}")
+print(len(rows), "uncategorized payee(s)")
+PY

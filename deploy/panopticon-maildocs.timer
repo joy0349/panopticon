@@ -1,0 +1,10 @@
+[Unit]
+Description=Look for documents in new mail hourly
+
+[Timer]
+OnBootSec=25min
+OnCalendar=*-*-* *:20
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,90 @@
+version: 2
+models:
+  - name: silver_photos
+    columns:
+      - name: asset_id
+        data_tests: [unique, not_null]
+      - name: timestamp_utc
+        data_tests: [not_null]
+      - name: local_date
+        data_tests: [not_null]
+      - name: media_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [image, video, audio, other]}
+  - name: silver_photo_faces
+    columns:
+      - name: asset_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('silver_photos'), field: asset_id}
+      - name: immich_person_uuid
+        data_tests: [not_null]
+  - name: silver_people
+    columns:
+      - name: immich_person_uuid
+        data_tests: [unique, not_null]
+  - name: silver_emails
+    columns:
+      - name: message_id
+        data_tests: [unique, not_null]
+      - name: timestamp_utc
+        data_tests: [not_null]
+      - name: local_date
+        data_tests: [not_null]
+      - name: direction
+        data_tests:
+          - accepted_values:
+              arguments: {values: [sent, received]}
+  - name: silver_linkedin_connections
+    columns:
+      - name: handle
+        data_tests: [unique, not_null]
+  - name: silver_linkedin_messages
+    columns:
+      - name: message_key
+        data_tests: [unique, not_null]
+      - name: timestamp_utc
+        data_tests: [not_null]
+  - name: top_email_correspondents
+    columns:
+      - name: address
+        data_tests: [unique, not_null]
+  - name: silver_accounts
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+  - name: silver_transactions
+    columns:
+      - name: txn_key
+        data_tests: [unique, not_null]
+      - name: amount
+        data_tests: [not_null]
+      - name: local_date
+        data_tests: [not_null]
+  - name: transactions_categorized
+    columns:
+      - name: txn_key
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests: [not_null]
+  - name: dim_people
+    columns:
+      - name: person_id
+        data_tests: [unique, not_null]
+  - name: person_identifiers
+    columns:
+      - name: person_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_people'), field: person_id}
+  - name: daily_life_summary
+    columns:
+      - name: local_date
+        data_tests: [unique, not_null]
+  - name: top_face_clusters
+    columns:
+      - name: immich_person_uuid
+        data_tests: [unique, not_null]

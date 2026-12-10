@@ -1,0 +1,10 @@
+[Unit]
+Description=Look for new Instagram exports in Dropbox
+
+[Timer]
+OnBootSec=15min
+OnUnitInactiveSec=3h
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

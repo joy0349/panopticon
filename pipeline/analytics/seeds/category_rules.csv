@@ -1,0 +1,17 @@
+priority,pattern,category
+10,"interest charge|late fee|annual fee|overdraft|service fee|foreign transaction fee",fees & interest
+11,"\batm\b|cash withdrawal",cash
+20,"\bzelle\b|\bvenmo\b|paypal (inst|transfer|send)|cash app",payments to people & wallets
+30,"\brent\b|mortgage|property management|\bhoa\b",housing
+31,"geico|progressive|state farm|allstate|lemonade|insurance",insurance
+32,"tuition|university|coursera|udemy",education
+40,"uber ?\*? ?eats|doordash|grubhub|seamless",dining
+41,"\buber\b|\blyft\b|\bmta\b|omny|metrocard|transit|amtrak|njt|parking|e-?zpass|\btolls?\b",transport
+42,"shell oil|\bshell\b|exxon|\bmobil\b|chevron|sunoco|\bbp\b|speedway|\bfuel\b|gas station|supercharger",transport
+50,"airlines?|\bdelta air|jetblue|southwest|airbnb|\bhotel|marriott|hilton|hyatt|expedia|booking\.com",travel
+60,"whole ?foods|trader joe|\baldi\b|wegmans|safeway|kroger|shoprite|stop ?& ?shop|h ?mart|instacart|key food|grocer|supermarket|\bcostco\b|price chopper|market 32",groceries
+70,"starbucks|dunkin|mcdonald|chipotle|sweetgreen|chick-?fil|shake shack|taco bell|wendy|panera|restaurant|\bcafe\b|coffee|pizza|bakery|sushi|ramen|\bgrill\b|\bdeli\b|\bbar\b|tavern|\btst\*",dining
+80,"netflix|spotify|hulu|disney ?(plus|\+)|\bhbo\b|youtube|apple\.com/bill|google ?\*|patreon|audible|\bsteam\b|nintendo|playstation|openai|anthropic|claude\.ai|github|proton|simplefin|tailscale|cinema|\bamc\b",media & subscriptions
+90,"verizon|t-?mobile|at ?& ?t\b|comcast|xfinity|spectrum|national grid|con ?ed|\butility|utilities|electric|water dept|internet",utilities
+100,"\bcvs\b|walgreens|rite aid|pharmacy|dental|dentist|medical|\bhealth\b|hospital|clinic|optometr|\bgym\b|fitness|planet fit",health & fitness
+110,"amazon|amzn|samsung|walmart|\btarget\b|best ?buy|home depot|lowe'?s|\bikea\b|\betsy\b|\bebay\b|uniqlo|nike|apple store|micro ?center|marshalls|tj ?maxx|sephora|\bulta\b",shopping

@@ -1,0 +1,10 @@
+[Unit]
+Description=Index some records for search by meaning, hourly
+
+[Timer]
+OnBootSec=25min
+OnCalendar=*-*-* *:15
+Persistent=true
+
+[Install]
+WantedBy=timers.target

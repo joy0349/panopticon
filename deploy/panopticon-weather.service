@@ -1,0 +1,19 @@
+[Unit]
+Description=Panopticon daily weather (sends a position rounded to about 10 km to Open-Meteo)
+After=network-online.target postgresql.service
+Wants=network-online.target
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+User=collector
+Group=collector
+ExecStart=/opt/panopticon/venv/bin/python /opt/panopticon/importers/weather.py
+TimeoutStartSec=20min
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes

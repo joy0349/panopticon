@@ -1,0 +1,9 @@
+[Unit]
+Description=Look for new pictures in social exports
+
+[Timer]
+OnBootSec=15min
+OnUnitInactiveSec=30min
+
+[Install]
+WantedBy=timers.target

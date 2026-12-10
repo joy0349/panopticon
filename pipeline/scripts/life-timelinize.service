@@ -1,0 +1,22 @@
+# The Panopticon host. Timelinize has no login, so it listens on loopback only (its default,
+# 127.0.0.1:12002). Do not set TLZ_ADMIN_ADDR to a LAN address.
+[Unit]
+Description=Timelinize (personal timeline, loopback only)
+After=network.target
+RequiresMountsFor=/srv/timelinize
+
+[Service]
+User=timelinize
+Group=timelinize
+Environment=HOME=/var/lib/timelinize
+WorkingDirectory=/var/lib/timelinize
+ExecStart=/opt/timelinize/timelinize serve
+Restart=on-failure
+RestartSec=10
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

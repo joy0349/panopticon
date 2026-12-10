@@ -1,0 +1,20 @@
+[Unit]
+Description=Panopticon: mark phone notifications that repeat a stored message, email or call
+After=postgresql.service
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+User=collector
+Group=collector
+# read-only use of the parsed mail
+SupplementaryGroups=analytics
+ExecStart=/opt/panopticon/venv/bin/python /opt/panopticon/importers/phone_dedupe.py
+TimeoutStartSec=10min
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes

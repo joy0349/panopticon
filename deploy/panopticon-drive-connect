@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Run as root on the Panopticon host. Reads {"token"} (a Dropbox sign-in) from standard input (sent by
+clients/windows/panopticon-drive-connect.ps1), writes the rclone config that only `collector` can
+read, and checks that Dropbox accepts it. Prints no secrets."""
+import base64
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+HOME = "/var/lib/panopticon-drive"
+
+
+def token_of(text: str) -> str:
+    """rclone prints the token as JSON, or (some versions) as base64 JSON holding it."""
+    text = "".join(text.split())
+    if not text.startswith("{"):
+        text = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4)).decode()
+    found = json.loads(text)
+    if "token" in found:
+        found = json.loads(found["token"])
+    if not found.get("refresh_token"):
+        sys.exit("that sign-in would expire (no refresh token); run the connect script again")
+    return json.dumps(found, separators=(",", ":"))
+
+
+def main() -> None:
+    given = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
+    token = str(given.get("token", "")).strip()
+    if not token:
+        sys.exit("a sign-in token is needed")
+    config = f"{HOME}/rclone.conf"
+    new = config + ".new"
+    with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as fh:
+        fh.write(f"[dropbox]\ntype = dropbox\ntoken = {token_of(token)}\n")
+    shutil.chown(new, "collector", "collector")
+    check = subprocess.run(["runuser", "-u", "collector", "--", "rclone", "--config", new, "--cache-dir", "/tmp/rclone-check",
+                            "lsd", "dropbox:"], capture_output=True, text=True, timeout=120)
+    if check.returncode:
+        os.unlink(new)
+        sys.exit("Dropbox did not accept the sign-in: " + check.stderr.strip().splitlines()[-1][:300])
+    os.replace(new, config)
+    subprocess.run(["systemctl", "start", "--no-block", "panopticon-drive.service"], check=True)
+    print("Dropbox connected; the first pickup has started.")
+
+
+if __name__ == "__main__":
+    main()

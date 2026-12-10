@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Nightly dump of the Paperless database to the encrypted dataset, one per weekday.
+# The documents themselves already live there (paperless/media, snapshotted daily).
+set -euo pipefail
+test -f /srv/personal-data/.life-mounted
+out=/srv/personal-data/paperless/backup/paperless-$(date +%a).dump
+cd /opt/paperless
+docker compose exec -T db pg_dump -U paperless -Fc paperless |
+  runuser -u paperless -- sh -c 'umask 027; cat > "$1.new"' sh "$out"
+# root cannot look into this folder on NFS
+runuser -u paperless -- test -s "$out.new"
+runuser -u paperless -- mv "$out.new" "$out"

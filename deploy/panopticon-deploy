@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host after copying this repo to /opt/panopticon/src/ (the unit
+# files live in /opt/panopticon/src/deploy/). Installs the API, router and web app, applies the DB
+# schema, publishes the web build atomically, and (re)starts the services.
+#   panopticon-deploy [--install]   --install also refreshes the Python venv and npm packages
+set -euo pipefail
+src=/opt/panopticon/src
+install_deps=${1:-}
+
+id portal >/dev/null 2>&1 || useradd --system --home-dir /var/lib/panopticon --create-home --shell /usr/sbin/nologin portal
+usermod -aG collector,analytics portal
+install -d -m 755 /opt/panopticon /opt/panopticon/api /opt/panopticon/router /opt/panopticon/importers
+install -d -m 750 -g portal /etc/panopticon
+install -d -o portal -g portal -m 755 /var/lib/panopticon/trigger
+sudo_touch=/var/lib/panopticon/trigger/upload-done; [ -e $sudo_touch ] || install -o portal -g portal -m 644 /dev/null $sudo_touch
+test -f /etc/panopticon/panopticon.env || { echo "missing /etc/panopticon/panopticon.env" >&2; exit 1; }
+install -m 644 "$src/api/app.py" /opt/panopticon/api/app.py
+install -m 644 "$src/api/localauth.py" /opt/panopticon/api/localauth.py
+install -m 755 "$src/router/router.py" /opt/panopticon/router/router.py
+install -m 644 "$src/importers/parsers.py" /opt/panopticon/importers/parsers.py
+install -m 755 "$src/importers/run.py" /opt/panopticon/importers/run.py
+install -m 644 "$src/importers/takeout.py" /opt/panopticon/importers/takeout.py
+install -m 644 "$src/importers/meta.py" /opt/panopticon/importers/meta.py
+install -m 644 "$src/importers/discord.py" /opt/panopticon/importers/discord.py
+install -m 644 "$src/importers/linkedin.py" /opt/panopticon/importers/linkedin.py
+install -m 644 "$src/importers/amazon.py" /opt/panopticon/importers/amazon.py
+install -m 755 "$src/importers/netsources.py" /opt/panopticon/importers/netsources.py
+install -m 644 "$src/importers/pst.py" /opt/panopticon/importers/pst.py
+install -m 644 "$src/importers/social_faces.py" /opt/panopticon/importers/social_faces.py
+install -m 755 "$src/importers/immich_album.py" /opt/panopticon/importers/immich_album.py
+install -m 755 "$src/importers/analyze.py" /opt/panopticon/importers/analyze.py
+install -m 755 "$src/importers/digest.py" /opt/panopticon/importers/digest.py
+install -m 755 "$src/importers/ticktick.py" /opt/panopticon/importers/ticktick.py
+install -m 750 "$src/deploy/panopticon-ticktick" /usr/local/sbin/panopticon-ticktick
+install -m 644 "$src/importers/pull.py" /opt/panopticon/importers/pull.py
+install -m 755 "$src/importers/receipts.py" /opt/panopticon/importers/receipts.py
+install -m 644 "$src/importers/trips.py" /opt/panopticon/importers/trips.py
+install -m 644 "$src/importers/patterns.py" /opt/panopticon/importers/patterns.py
+install -m 755 "$src/importers/weather.py" /opt/panopticon/importers/weather.py
+install -m 644 "$src/importers/spotify.py" /opt/panopticon/importers/spotify.py
+install -m 750 "$src/deploy/panopticon-spotify-connect" /usr/local/sbin/panopticon-spotify-connect
+install -d -o collector -g collector -m 700 /var/lib/panopticon-spotify
+install -m 755 "$src/importers/drive_pull.py" /opt/panopticon/importers/drive_pull.py
+install -m 750 "$src/deploy/panopticon-drive-connect" /usr/local/sbin/panopticon-drive-connect
+# holds the Dropbox sign-in: collector only
+install -d -o collector -g collector -m 700 /var/lib/panopticon-drive
+install -m 755 "$src/importers/jellyfin.py" /opt/panopticon/importers/jellyfin.py
+install -m 755 "$src/importers/openwebui.py" /opt/panopticon/importers/openwebui.py
+install -m 750 "$src/deploy/panopticon-pull" /usr/local/sbin/panopticon-pull
+install -m 750 "$src/deploy/panopticon-user" /usr/local/sbin/panopticon-user
+install -d -m 755 /usr/local/lib/panopticon
+install -m 644 "$src/deploy/panopticon-secrets.sh" /usr/local/lib/panopticon/secrets.sh
+install -d -m 700 /etc/panopticon/secrets.d
+# the one client for the local model, used by the digest and by the API
+install -m 644 "$src/importers/llm.py" /opt/panopticon/importers/llm.py
+install -m 644 "$src/importers/llm.py" /opt/panopticon/api/llm.py
+install -m 755 "$src/importers/meaning.py" /opt/panopticon/importers/meaning.py
+install -m 644 "$src/importers/meaning.py" /opt/panopticon/api/meaning.py
+install -m 644 "$src/api/location.py" /opt/panopticon/api/location.py
+install -m 644 "$src/api/density.py" /opt/panopticon/api/density.py
+install -m 644 "$src/api/health.py" /opt/panopticon/api/health.py
+install -m 644 "$src/api/faces.py" /opt/panopticon/api/faces.py
+install -m 644 "$src/api/uploads.py" /opt/panopticon/api/uploads.py
+install -m 644 "$src/api/people.py" /opt/panopticon/api/people.py
+install -m 644 "$src/api/mentions.py" /opt/panopticon/api/mentions.py
+install -m 644 "$src/api/documents.py" /opt/panopticon/api/documents.py
+install -m 644 "$src/api/maildocs.py" /opt/panopticon/api/maildocs.py
+install -m 644 "$src/importers/mail_documents.py" /opt/panopticon/importers/mail_documents.py
+install -m 644 "$src/api/insights.py" /opt/panopticon/api/insights.py
+install -m 644 "$src/api/ask.py" /opt/panopticon/api/ask.py
+install -m 644 "$src/api/asktools.py" /opt/panopticon/api/asktools.py
+install -m 644 "$src/api/tasks.py" /opt/panopticon/api/tasks.py
+install -m 644 "$src/api/personal.py" /opt/panopticon/api/personal.py
+install -m 644 "$src/api/mailbox.py" /opt/panopticon/api/mailbox.py
+install -m 644 "$src/api/phone.py" /opt/panopticon/api/phone.py
+install -m 755 "$src/importers/phone_dedupe.py" /opt/panopticon/importers/phone_dedupe.py
+install -m 644 "$src/api/activitywatch.py" /opt/panopticon/api/activitywatch.py
+install -m 644 "$src/api/activitywatch.py" /opt/panopticon/importers/activitywatch.py
+install -m 644 "$src/api/facehints.py" /opt/panopticon/api/facehints.py
+install -m 644 "$src/api/docread.py" /opt/panopticon/api/docread.py
+install -m 644 "$src/api/docfields.py" /opt/panopticon/api/docfields.py
+install -m 644 "$src/api/money.py" /opt/panopticon/api/money.py
+install -m 644 "$src/api/money.py" /opt/panopticon/importers/money.py
+install -m 644 "$src/api/recur.py" /opt/panopticon/api/recur.py
+install -m 644 "$src/api/extras.py" /opt/panopticon/api/extras.py
+install -m 644 "$src/api/sources.py" /opt/panopticon/api/sources.py
+install -m 644 "$src/api/healthview.py" /opt/panopticon/api/healthview.py
+install -m 644 "$src/api/stats.py" /opt/panopticon/api/stats.py
+# the daily measures and their arithmetic: the Analytics page and the hourly analysis share them
+install -m 644 "$src/api/dailystats.py" /opt/panopticon/api/dailystats.py
+install -m 644 "$src/api/dailystats.py" /opt/panopticon/importers/dailystats.py
+install -m 750 "$src/deploy/panopticon-immich-secret" /usr/local/sbin/panopticon-immich-secret
+# the API parses OwnTracks messages with the same module
+install -m 644 "$src/importers/parsers.py" /opt/panopticon/api/parsers.py
+
+if [ ! -x /opt/panopticon/venv/bin/python ] || [ "$install_deps" = --install ]; then
+  python3 -m venv /opt/panopticon/venv
+  /opt/panopticon/venv/bin/pip install -q --upgrade pip
+  /opt/panopticon/venv/bin/pip install -q -r "$src/api/requirements.txt"
+  /opt/panopticon/venv/bin/pip freeze > /opt/panopticon/requirements.lock
+fi
+
+# the cluster was initialised as SQL_ASCII, so the encoding must be given explicitly
+runuser -u postgres -- psql -Atc "select 1 from pg_database where datname='panopticon'" | grep -q 1   || runuser -u postgres -- createdb -T template0 -E UTF8 --locale=C.UTF-8 panopticon
+enc=$(runuser -u postgres -- psql -Atc "select pg_encoding_to_char(encoding) from pg_database where datname='panopticon'")
+[ "$enc" = UTF8 ] || { echo "database panopticon is $enc, expected UTF8" >&2; exit 1; }
+runuser -u postgres -- psql -q -d panopticon -v ON_ERROR_STOP=1 -f "$src/sql/schema.sql"
+
+# web build as `portal`, published to /srv/local/portal/current (Caddy reads it via group caddy)
+build=/var/lib/panopticon/web
+site=/srv/local/portal
+install -d -o portal -g portal -m 750 "$build"
+install -d -o portal -g caddy -m 2750 "$site" "$site/releases"
+find "$build" -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +
+cp -r "$src/web/." "$build/"
+rm -rf "$build/node_modules/.vite"
+chown -R portal:portal "$build"
+setpriv --reuid=portal --regid=portal --init-groups env HOME=/var/lib/panopticon bash -c '
+  set -euo pipefail
+  cd "$1"
+  if [ "$2" = --install ] || [ ! -d node_modules ]; then
+    if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+  fi
+  # build-time settings (VITE_*), e.g. VITE_IMMICH_URL; not secret
+  if [ -r /etc/panopticon/build.env ]; then set -a; . /etc/panopticon/build.env; set +a; fi
+  npm run build
+  test -s dist/index.html
+  rel="$3/releases/$(date -u +%Y%m%dT%H%M%SZ)"
+  cp -r dist "$rel"
+  ln -sfn "$rel" "$3/current.new"
+  mv -T "$3/current.new" "$3/current"
+  ls -1d "$3"/releases/* | head -n -3 | xargs -r rm -rf
+  echo "published $rel"
+' deploy "$build" "$install_deps" "$site"
+# keep the lock file for the repo copy
+cp "$build/package-lock.json" /opt/panopticon/package-lock.json 2>/dev/null || true
+
+for u in panopticon-api.service panopticon-router.service panopticon-router.path panopticon-router.timer panopticon-faces.service panopticon-faces.timer panopticon-analyze.service panopticon-analyze.timer panopticon-visits.service panopticon-visits.timer panopticon-digest.service panopticon-digest.timer panopticon-ticktick.service panopticon-ticktick.timer 'panopticon-pull@.service' 'panopticon-pull@.timer' panopticon-net-tailscale.timer panopticon-net-authentik.timer panopticon-net-gateway.timer panopticon-weather.service panopticon-weather.timer panopticon-receipts.service panopticon-receipts.timer panopticon-docread.service panopticon-docread.timer panopticon-meaning.service panopticon-meaning.timer panopticon-drive.service panopticon-drive.timer panopticon-spotify.service panopticon-spotify.timer panopticon-phone.service panopticon-phone.timer panopticon-maildocs.service panopticon-maildocs.timer panopticon-maildocs-send.service panopticon-maildocs-send.timer; do
+  install -m 644 "$src/deploy/$u" /etc/systemd/system/$u
+done
+install -m 644 "$src/deploy/Caddyfile" /etc/caddy/Caddyfile
+# attachments on their way to Paperless, on the encrypted disk
+if [ -d /srv/local/portal ]; then install -d -o collector -g collector -m 2770 /srv/local/maildocs; fi
+systemctl daemon-reload
+systemctl enable -q panopticon-api.service panopticon-router.path panopticon-router.timer panopticon-faces.timer panopticon-analyze.timer panopticon-visits.timer panopticon-digest.timer panopticon-ticktick.timer panopticon-pull@jellyfin.timer panopticon-pull@openwebui.timer panopticon-net-tailscale.timer panopticon-net-authentik.timer panopticon-net-gateway.timer panopticon-weather.timer panopticon-receipts.timer panopticon-docread.timer panopticon-meaning.timer panopticon-drive.timer panopticon-spotify.timer panopticon-phone.timer panopticon-maildocs.timer panopticon-maildocs-send.timer
+systemctl restart panopticon-api.service
+systemctl start panopticon-router.path panopticon-router.timer panopticon-faces.timer panopticon-analyze.timer panopticon-visits.timer panopticon-digest.timer panopticon-ticktick.timer panopticon-pull@jellyfin.timer panopticon-pull@openwebui.timer panopticon-net-tailscale.timer panopticon-net-authentik.timer panopticon-net-gateway.timer panopticon-weather.timer panopticon-receipts.timer panopticon-docread.timer panopticon-meaning.timer panopticon-drive.timer panopticon-spotify.timer panopticon-phone.timer panopticon-maildocs.timer panopticon-maildocs-send.timer
+# the Caddyfile takes its host names from the same file the caddy service reads (drop-in caddy.service.d/site.conf)
+(set -a; . <(grep -E '^(PANOPTICON_HOST|AUTHENTIK_UPSTREAM|PAPERLESS_ORIGIN)=' /etc/panopticon/site.env); caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null)
+systemctl restart caddy
+systemctl is-active panopticon-api caddy panopticon-router.path panopticon-router.timer

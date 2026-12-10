@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host: logical dumps of the local PostgreSQL and a consistent copy of
+# the Timelinize database onto encrypted storage, ahead of the TrueNAS snapshot. Dumps
+# older than 14 days are removed (snapshots keep 30). Timelinize's imported media files
+# are not copied here; they are rebuilt from the original exports kept in bronze.
+set -euo pipefail
+test -f /srv/personal-data/.life-mounted || { echo "encrypted storage not mounted" >&2; exit 1; }
+cd /tmp
+
+setpriv --reuid=postgres --regid=postgres --init-groups env HOME=/var/lib/postgresql bash -c '
+  set -euo pipefail
+  umask 077
+  d=/srv/personal-data/backups/telemetry
+  s=$(date -u +%Y%m%dT%H%M%SZ)
+  for db in telemetry panopticon; do
+    pg_dump -Fc -f "$d/$db-$s.dump.tmp" "$db"
+    pg_restore --list "$d/$db-$s.dump.tmp" >/dev/null
+    mv "$d/$db-$s.dump.tmp" "$d/$db-$s.dump"
+  done
+  pg_dumpall --globals-only -f "$d/globals-$s.sql.tmp"
+  mv "$d/globals-$s.sql.tmp" "$d/globals-$s.sql"
+  find "$d" -maxdepth 1 -type f \( -name "telemetry-*" -o -name "panopticon-*" -o -name "globals-*" \) -mtime +14 -delete
+  echo "dumped telemetry, panopticon and globals ($s)"'
+
+# on the encrypted iSCSI volume (mp3), not the rootfs: the snapshot is a full plaintext copy
+snap=/srv/timelinize/timeline-snapshot.db
+setpriv --reuid=timelinize --regid=timelinize --init-groups env HOME=/var/lib/timelinize SNAP="$snap" bash -c '
+  set -euo pipefail
+  umask 077
+  src=/srv/timelinize/repo/timeline.db
+  d=/srv/personal-data/backups/timelinize
+  s=$(date -u +%Y%m%dT%H%M%SZ)
+  test -f "$src"
+  rm -f "$SNAP"
+  sqlite3 "$src" ".timeout 60000" ".backup $SNAP"
+  # a self-contained file (no -wal sidecar) that readers can open read-only
+  sqlite3 "$SNAP" "PRAGMA journal_mode=DELETE;" >/dev/null
+  r=$(sqlite3 "$SNAP" "PRAGMA quick_check;")
+  [ "$r" = ok ] || { echo "timelinize snapshot failed quick_check" >&2; exit 1; }
+  gzip -c "$SNAP" > "$d/timeline-$s.db.gz.tmp"
+  gzip -t "$d/timeline-$s.db.gz.tmp"
+  mv "$d/timeline-$s.db.gz.tmp" "$d/timeline-$s.db.gz"
+  find "$d" -maxdepth 1 -type f -name "timeline-*" -mtime +14 -delete
+  echo "backed up timelinize database ($s)"'
+
+# copy for the analytics user; renamed into place so readers never see a partial file
+out=/srv/local/staging/timelinize_ro.db
+install -o analytics -g analytics -m 640 "$snap" "$out.tmp"
+mv "$out.tmp" "$out"
+rm -f "$snap"

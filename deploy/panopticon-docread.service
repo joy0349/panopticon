@@ -1,0 +1,23 @@
+[Unit]
+Description=Panopticon reads fields out of documents (local model)
+After=postgresql.service panopticon-api.service
+ConditionPathExists=/etc/panopticon/llm.env
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+# the one service account allowed to reach Paperless
+User=portal
+Group=portal
+EnvironmentFile=/etc/panopticon/panopticon.env
+EnvironmentFile=/etc/panopticon/llm.env
+WorkingDirectory=/opt/panopticon/api
+ExecStart=/opt/panopticon/venv/bin/python /opt/panopticon/api/docread.py
+TimeoutStartSec=30min
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes

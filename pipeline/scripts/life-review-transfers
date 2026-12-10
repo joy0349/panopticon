@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host. Lists transfer matches where neither side reads like a transfer
+# or payment, so you can spot false matches. Prints your own transaction data.
+cd /tmp
+exec setpriv --reuid=analytics --regid=analytics --init-groups env HOME=/home/analytics /opt/life/venv/bin/python - <<'PY'
+import duckdb
+c = duckdb.connect('/srv/local/gold/life.duckdb', read_only=True)
+rows = c.sql("""
+with odd as (
+    select transfer_pair from silver_transactions where is_transfer group by 1
+    having not bool_or(regexp_matches(lower(coalesce(description,'') || ' ' || coalesce(payee,'')),
+        'transfer|payment|pymt|pmt|autopay|zelle|xfer|thank you|withdrawal|deposit'))
+)
+select dense_rank() over (order by t.transfer_pair), t.local_date, t.institution, a.account_name, t.amount, t.description
+from silver_transactions t join odd using (transfer_pair) join silver_accounts a using (account_id)
+order by 1, t.amount
+""").fetchall()
+for r in rows:
+    print(f"pair {r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[4]} | {(r[5] or '')[:60]}")
+print(len(rows) // 2, "pair(s) to check")
+PY

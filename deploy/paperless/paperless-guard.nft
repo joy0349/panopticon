@@ -1,0 +1,10 @@
+# Paperless believes the user name in a request header, so only Caddy, the portal API and root
+# may reach it.
+table inet paperless_guard
+delete table inet paperless_guard
+table inet paperless_guard {
+	chain output {
+		type filter hook output priority 0; policy accept;
+		oifname "lo" tcp dport 8000 meta skuid != { 0, __CADDY_UID__, __PORTAL_UID__ } reject with tcp reset
+	}
+}

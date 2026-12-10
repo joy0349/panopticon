@@ -1,0 +1,11 @@
+[Unit]
+Description=Read %i hourly
+
+[Timer]
+OnBootSec=7min
+OnCalendar=*-*-* *:50
+RandomizedDelaySec=3min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

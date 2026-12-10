@@ -1,0 +1,107 @@
+# Panopticon
+
+A self-hosted personal-data platform. It pulls your own data (messages, mail, calendar, location, health,
+photos, bank transactions, screen time, documents) into one PostgreSQL database that you run, and gives you a
+portal to browse it: timeline, map, analysis, and an **Ask** page where a *local* language model answers
+questions from your records.
+
+Built for one person on their own hardware. Nothing leaves your network except two things you can switch off:
+a weather lookup (position rounded to ~10 km) and whatever you point a source at.
+
+> **Status:** the author's working system, published as-is. It assumes a Debian/Proxmox container, Immich,
+> Paperless-ngx and a local GPU model server. Expect to adapt paths and units. Design notes:
+> [ARCHITECTURE.md](ARCHITECTURE.md). Contributing, or pointing a coding agent at it: [AGENTS.md](AGENTS.md).
+
+## Features
+
+**Collect**
+- **Exports.** Drop a Google Takeout, Instagram/Meta, LinkedIn, Discord, Amazon or PST archive in the inbox
+  (or upload it in the browser); the router picks the importer.
+- **Live sources.** Immich, Paperless, Jellyfin, Open WebUI, TickTick, Spotify, Dropbox, ActivityWatch, bank
+  transactions (SimpleFIN), mail (Proton Bridge), OwnTracks location, weather, and device presence from
+  Tailscale, Authentik and your router.
+- **Companions.** An Android app (Samsung Health, app use, phone monitor) and a Windows uploader post to the
+  API with per-device tokens.
+
+**Explore**
+- **Overview, Timeline, Map.** One daily story across sources. Visits and trips are derived from location,
+  photos, transactions and mail.
+- **People.** The same person merged across channels, with aliases and mentions.
+- **Face search.** Find a person across your Immich library.
+- **Documents.** Paperless documents with extracted fields; mail attachments are filed automatically.
+- **Spending, Health, Tasks.** Categorised transactions, recurring charges and receipts read from documents;
+  Samsung Health series and daily stats; TickTick tasks.
+
+**Understand**
+- **Ask.** A language model **you run** answers questions with read-only SQL, keyword and meaning search, and
+  record reads, showing its steps and sources.
+- **Patterns, Analytics, digests.** Hourly insights and patterns; weekly and monthly digests.
+
+**Run**
+- **Private by design.** Sign in with OIDC, a local login page, or not at all; model calls only go to hosts you
+  allow; Ask can only read curated views.
+- **Observable.** A Sources page shows freshness for every source; there is a device list and an access log.
+- **Configurable.** Secrets in env files or Infisical; time zone, URLs and model names are all settings.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `api/` | FastAPI backend, one module per feature |
+| `importers/`, `router/` | ingestion jobs (systemd timers) and the inbox router that picks the importer for an upload |
+| `sql/schema.sql` | PostgreSQL schema, roles and the read-only `ask` views (idempotent) |
+| `web/` | React + TypeScript + Vite + Blueprint front end |
+| `deploy/` | systemd units, `panopticon-deploy`, Caddyfile, Paperless compose |
+| `pipeline/` | collectors, dbt project and helper scripts that build the DuckDB marts |
+| `clients/android/`, `clients/windows/` | phone companion; PC uploader and connect scripts |
+| `tools/face-bench/` | scripts that put the face recogniser Panopticon expects into Immich (and undo it) |
+| `tests/` | `python -m unittest discover -s tests` (stdlib, synthetic data) |
+
+## Quick start
+
+1. Copy this repository to `/opt/panopticon/src` on the host.
+2. Create the env files from [`.env.example`](.env.example). Every site-specific value is an environment
+   variable; nothing identifying is baked in.
+3. Set the database time zone: `ALTER DATABASE panopticon SET panopticon.tz = '<zone>'`.
+4. As root, run `deploy/panopticon-deploy [--install]`. It installs the API, importers and units, applies
+   `sql/schema.sql`, builds the web app and restarts the services.
+
+Front end alone: `cd web && npm ci && npm run dev` (point `PANOPTICON_URL` / `PANOPTICON_COOKIE` in
+`web/.env.local` at a live API).
+
+## Choose before you deploy
+
+* **Sign-in (`AUTH_MODE`)**: `oidc` (default), `local` login page, or `none`. With `none`, anyone who can reach
+  the site has full access to all your data. With `oidc`, an empty `ALLOWED_GROUPS` admits anyone the provider
+  authenticates.
+* **Secret storage (`SECRETS_BACKEND`)**: `env` files (default) or Infisical.
+
+Details: [ARCHITECTURE.md](ARCHITECTURE.md#sign-in).
+
+## Security notes
+
+* **Language model guard.** Personal data goes into prompts, so `api/llm.py` and `importers/llm.py` refuse any
+  host not in `LLM_ALLOWED_HOSTS` (required; unset means no model call is made), refuse redirects, and refuse
+  to run if the API key can see models other than the configured ones. Do not put an external provider behind
+  your model server.
+* **Ask SQL** runs as a separate read-only database role over curated views; DuckDB is opened read-only with
+  external access disabled.
+* The Samsung Health Data SDK (`.aar`) is not included and not redistributable; see
+  `clients/android/README.md`.
+
+## AI use disclosure
+
+This project was built with heavy use of AI coding assistants (Anthropic's Claude, through Claude Code), which
+wrote much of the code, tests and documentation under the author's direction and review. The author runs it on
+their own data, but you should read and test anything before trusting it with yours, especially the sign-in,
+secrets and language-model guard code. At run time the optional features (Ask, digests, document and receipt
+reading) call a language model that you host yourself.
+
+## Versions
+
+SemVer; the current version is in [`VERSION`](VERSION), and [CHANGELOG.md](CHANGELOG.md) lists what changed and
+what needs action when upgrading. Releases are tagged `vX.Y.Z`.
+
+## License
+
+[GNU AGPL-3.0](LICENSE).

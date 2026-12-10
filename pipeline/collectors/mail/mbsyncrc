@@ -1,0 +1,33 @@
+# Pull-only archive of Proton mail through an IMAP relay in front of Proton Bridge. Bronze is append-only:
+# nothing is ever pushed to the server, and nothing is removed locally.
+IMAPAccount proton
+# The Bridge certificate is issued to 127.0.0.1: connect through a tunnel to the
+# relay and verify the pinned certificate under that name.
+Tunnel "socat - TCP4:$MAIL_RELAY_HOST:1143"
+Host 127.0.0.1
+UserCmd "printenv MAIL_BRIDGE_USER"
+PassCmd "printenv MAIL_BRIDGE_PASSWORD"
+TLSType STARTTLS
+AuthMechs LOGIN
+CertificateFile /opt/life/etc/bridge.pem
+Timeout 120
+
+IMAPStore proton-remote
+Account proton
+
+MaildirStore proton-local
+Path /srv/personal-data/bronze/proton-mail/maildir/
+Inbox /srv/personal-data/bronze/proton-mail/maildir/INBOX
+SubFolders Verbatim
+
+Channel proton
+Far :proton-remote:
+Near :proton-local:
+# All Mail holds every message; Sent/Spam/Trash are pulled to mark direction and junk.
+Patterns "All Mail" "Sent" "Spam" "Trash"
+Sync PullNew
+Create Near
+Remove None
+Expunge None
+CopyArrivalDate yes
+SyncState *

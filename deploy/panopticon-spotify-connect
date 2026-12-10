@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Run as root on the Panopticon host. Reads {"client_id","code","verifier","redirect_uri"} from standard input
+(sent by clients/windows/panopticon-spotify-connect.ps1), exchanges the one-time code for a sign-in
+kept where only `collector` can read it, and starts the first poll. Prints no secrets."""
+import datetime as dt
+import json
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+sys.path.insert(0, "/opt/panopticon/importers")
+import spotify  # noqa: E402
+
+
+def main() -> None:
+    given = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
+    need = ("client_id", "code", "verifier", "redirect_uri")
+    if not all(str(given.get(k, "")).strip() for k in need):
+        sys.exit("client ID, code, verifier and redirect address are all needed")
+    form = urllib.parse.urlencode({"grant_type": "authorization_code", "code": given["code"],
+                                   "redirect_uri": given["redirect_uri"], "client_id": given["client_id"],
+                                   "code_verifier": given["verifier"]}).encode()
+    try:
+        got = spotify.fetch(urllib.request.Request(spotify.TOKEN_URL, data=form))
+    except urllib.error.HTTPError as exc:
+        sys.exit(f"Spotify did not accept the sign-in ({exc.code}): {exc.read(300).decode('utf-8', 'replace')}")
+    if not got.get("refresh_token"):
+        sys.exit("Spotify gave no lasting sign-in")
+    spotify.keep({"client_id": given["client_id"], "refresh_token": got["refresh_token"],
+                  "authorized_at": dt.datetime.now(dt.timezone.utc).isoformat()})
+    shutil.chown(spotify.AUTH, "collector", "collector")
+    subprocess.run(["systemctl", "start", "panopticon-spotify.service"], check=False)
+    subprocess.run(["journalctl", "_SYSTEMD_UNIT=panopticon-spotify.service", "--since", "-1 min", "--no-pager", "-o", "cat"])
+    print("Spotify connected.")
+
+
+if __name__ == "__main__":
+    main()

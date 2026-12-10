@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host. Sets up Syncthing (user `collector`) to receive the phone's folder
+# into bronze/phone. Reachable only on the tailnet address; no discovery, relays or GUI.
+#   panopticon-syncthing-setup                      install/refresh the configuration
+#   panopticon-syncthing-setup add-phone DEVICEID [ADDRESS] [FOLDERID]
+#       pair the phone and share the folder with it. Discovery is off, so give ADDRESS
+#       (tcp://<phone tailnet IP>:22000) so the server can dial it. FOLDERID is the ID the
+#       phone gave its folder (an existing folder keeps its ID unless one is given).
+# Prerequisite (once, on TrueNAS): bronze/phone owned 100997:100988, mode 2770.
+set -euo pipefail
+HOME_DIR=/srv/local/syncthing          # config, keys and index live on encrypted storage
+CFG=$HOME_DIR/config.xml
+DROP=/srv/personal-data/bronze/phone
+LISTEN=tcp://$(tailscale ip -4 | head -1):22000
+as_collector() { setpriv --reuid=collector --regid=collector --init-groups env HOME="$HOME_DIR" "$@"; }
+
+command -v syncthing >/dev/null || { export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; apt-get install -y -qq syncthing >/dev/null; }
+test -d "$DROP" || { echo "missing $DROP (create it on TrueNAS)" >&2; exit 1; }
+install -d -o collector -g collector -m 700 "$HOME_DIR"
+systemctl stop panopticon-syncthing 2>/dev/null || true
+test -f "$CFG" || as_collector syncthing generate --home="$HOME_DIR" --no-default-folder >/dev/null
+
+as_collector python3 - "$CFG" "$DROP" "$LISTEN" "${1:-}" "${2:-}" "${3:-}" "${4:-}" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+cfg, drop, listen, action, phone, address, folder_id = sys.argv[1:8]
+tree = ET.parse(cfg)
+root = tree.getroot()
+
+def setv(parent, tag, value):
+    for old in parent.findall(tag):
+        parent.remove(old)
+    ET.SubElement(parent, tag).text = value
+
+opts = root.find("options")
+for tag, value in {"listenAddress": listen, "globalAnnounceEnabled": "false", "localAnnounceEnabled": "false",
+                   "relaysEnabled": "false", "natEnabled": "false", "urAccepted": "-1",
+                   "crashReportingEnabled": "false", "autoUpgradeIntervalH": "0", "startBrowser": "false"}.items():
+    setv(opts, tag, value)
+root.find("gui").set("enabled", "false")
+
+me = [d.get("id") for d in root.findall("device")][0]
+folder = next((f for f in root.findall("folder") if f.get("path") == drop), None)
+if folder is None:
+    folder = ET.SubElement(root, "folder", {"id": "phone-drop", "label": "Panopticon phone drop", "path": drop,
+                                             "type": "receiveonly", "rescanIntervalS": "3600",
+                                             "fsWatcherEnabled": "true", "ignorePerms": "true"})
+    ET.SubElement(folder, "filesystemType").text = "basic"
+    ET.SubElement(folder, "device", {"id": me})
+
+if folder_id:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", folder_id):
+        raise SystemExit("that is not a usable folder ID")
+    folder.set("id", folder_id)
+
+if action == "add-phone":
+    pid = phone.strip().upper()
+    if not re.fullmatch(r"(?:[A-Z2-7]{7}-){7}[A-Z2-7]{7}", pid):
+        raise SystemExit("that is not a Syncthing device ID")
+    if not any(d.get("id") == pid for d in root.findall("device")):
+        dev = ET.SubElement(root, "device", {"id": pid, "name": "phone", "compression": "metadata"})
+        ET.SubElement(dev, "address").text = "dynamic"
+    if address:
+        if not re.fullmatch(r"tcp://[0-9.]+:[0-9]+", address):
+            raise SystemExit("address must look like tcp://100.x.y.z:22000")
+        dev = next(d for d in root.findall("device") if d.get("id") == pid)
+        for old in dev.findall("address"):
+            dev.remove(old)
+        for value in (address, "dynamic"):
+            ET.SubElement(dev, "address").text = value
+    if not any(d.get("id") == pid for d in folder.findall("device")):
+        ET.SubElement(folder, "device", {"id": pid})
+tree.write(cfg, encoding="utf-8")
+PY
+
+cat > /etc/systemd/system/panopticon-syncthing.service <<EOF
+[Unit]
+Description=Panopticon phone drop (Syncthing, tailnet only)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+RequiresMountsFor=/srv/personal-data /srv/local
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+User=collector
+Group=collector
+UMask=0027
+Environment=HOME=$HOME_DIR STNOUPGRADE=1
+ExecStart=/usr/bin/syncthing serve --home=$HOME_DIR --no-browser --no-restart --logflags=0
+Restart=on-failure
+RestartSec=15
+SuccessExitStatus=3 4
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=$HOME_DIR $DROP
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable -q --now panopticon-syncthing
+sleep 8
+systemctl is-active panopticon-syncthing
+echo "server device id: $(as_collector syncthing serve --home="$HOME_DIR" --device-id)"
+echo "address for the phone: $LISTEN"

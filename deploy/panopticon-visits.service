@@ -1,0 +1,19 @@
+[Unit]
+Description=Panopticon visits (stays and named places from the location track)
+After=postgresql.service
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+User=collector
+Group=collector
+ExecStart=/opt/panopticon/venv/bin/python /opt/panopticon/importers/analyze.py --visits
+TimeoutStartSec=5min
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX

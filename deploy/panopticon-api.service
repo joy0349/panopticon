@@ -1,0 +1,31 @@
+[Unit]
+Description=Panopticon portal API (loopback :8090, behind Caddy)
+After=network-online.target postgresql.service
+Wants=network-online.target
+RequiresMountsFor=/srv/personal-data /srv/local
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+User=portal
+Group=portal
+UMask=0007
+EnvironmentFile=/etc/panopticon/panopticon.env
+# the Immich database password for face search, fetched from Infisical into memory-backed /run;
+# if that fails the portal still starts and only face search is unavailable
+ExecStartPre=-+/usr/local/sbin/panopticon-immich-secret
+EnvironmentFile=-/run/panopticon-immich/env
+# GPUStack key limited to the one local model (see importers/llm.py); without it "Ask" is off
+EnvironmentFile=-/etc/panopticon/llm.env
+WorkingDirectory=/opt/panopticon/api
+ExecStart=/opt/panopticon/venv/bin/uvicorn app:app --host 127.0.0.1 --port 8090 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header --log-level warning
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/srv/personal-data/bronze/inbox /var/lib/panopticon/trigger
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+version: 2
+sources:
+  - name: config
+    tables:
+      - name: category_overrides
+        config:
+          # no braces here: dbt-duckdb runs str.format() over external_location
+          external_location: "read_csv('/srv/personal-data/config/category_overrides.csv', header=true, delim=',', quote='\"', all_varchar=true)"

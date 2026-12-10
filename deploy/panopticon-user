@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Run as root on the Panopticon host (AUTH_MODE=local): manage who may sign in.
+#   panopticon-user add NAME | passwd NAME | remove NAME | disable NAME | enable NAME | list
+set -euo pipefail
+exec runuser -u portal -- /opt/panopticon/venv/bin/python /opt/panopticon/api/localauth.py "$@"

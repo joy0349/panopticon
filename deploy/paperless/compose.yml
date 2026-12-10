@@ -1,0 +1,73 @@
+# Paperless-ngx on the Panopticon host (/opt/paperless/compose.yml), installed by panopticon-paperless-setup.
+# Based on docker/compose/docker-compose.postgres-tika.yml of v3.5.1.
+# Everything personal sits on encrypted storage: /srv/local (zvol) and /srv/personal-data (NFS).
+# Reached only through Caddy :8083, which signs the user in from the Panopticon session.
+name: paperless
+
+services:
+  broker:
+    image: docker.io/valkey/valkey:9-alpine
+    restart: unless-stopped
+    user: "980:980"
+    volumes:
+      - /srv/local/paperless/redis:/data
+
+  db:
+    image: docker.io/library/postgres:18
+    restart: unless-stopped
+    user: "980:980"
+    environment:
+      POSTGRES_DB: paperless
+      POSTGRES_USER: paperless
+    env_file: /etc/panopticon/paperless-db.env
+    volumes:
+      - /srv/local/paperless/pgdata:/var/lib/postgresql
+
+  gotenberg:
+    image: docker.io/gotenberg/gotenberg:8.38
+    restart: unless-stopped
+    # converts mail and office files: no scripts, nothing fetched from outside
+    command:
+      - "gotenberg"
+      - "--chromium-disable-javascript=true"
+      - "--chromium-allow-list=^file:///tmp/.*"
+
+  tika:
+    image: docker.io/apache/tika:3.3.1.0
+    restart: unless-stopped
+
+  webserver:
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.5.1
+    restart: unless-stopped
+    depends_on: [db, broker, gotenberg, tika]
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file: /etc/panopticon/paperless.env
+    environment:
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_DBENGINE: postgresql
+      PAPERLESS_DBHOST: db
+      PAPERLESS_TIKA_ENABLED: "1"
+      PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://gotenberg:3000
+      PAPERLESS_TIKA_ENDPOINT: http://tika:9998
+      USERMAP_UID: "980"
+      USERMAP_GID: "980"
+      PAPERLESS_URL: ${PAPERLESS_ORIGIN:?set in .env}
+      PAPERLESS_PROXY_SSL_HEADER: '["HTTP_X_FORWARDED_PROTO", "https"]'
+      PAPERLESS_COOKIE_PREFIX: pl_
+      # the user name comes from Caddy, which takes it from the Panopticon session
+      PAPERLESS_ENABLE_HTTP_REMOTE_USER: "true"
+      PAPERLESS_ENABLE_HTTP_REMOTE_USER_API: "true"
+      PAPERLESS_DISABLE_REGULAR_LOGIN: "true"
+      PAPERLESS_LOGOUT_REDIRECT_URL: ${PANOPTICON_ORIGIN:?set in .env}/
+      PAPERLESS_TIME_ZONE: ${TZ_NAME:-UTC}
+      PAPERLESS_OCR_LANGUAGE: eng
+      # US dates in the text (11/04 is 4 November). Dates in file names are api/docread.py's job:
+      # PAPERLESS_FILENAME_DATE_ORDER=YMD misses YYYYMMDD and reads 12-05-24 as 2012.
+      PAPERLESS_DATE_ORDER: MDY
+      PAPERLESS_CONSUMER_DELETE_DUPLICATES: "true"
+    volumes:
+      - /srv/local/paperless/data:/usr/src/paperless/data
+      - /srv/personal-data/paperless/media:/usr/src/paperless/media
+      - /srv/local/paperless/export:/usr/src/paperless/export
+      - /srv/local/paperless/consume:/usr/src/paperless/consume

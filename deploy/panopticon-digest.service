@@ -1,0 +1,21 @@
+[Unit]
+Description=Panopticon weekly summary in words (local model)
+After=postgresql.service panopticon-analyze.service
+ConditionPathExists=/etc/panopticon/llm.env
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+User=collector
+Group=collector
+# read by systemd as root; the file itself is 0600
+EnvironmentFile=/etc/panopticon/llm.env
+ExecStart=/opt/panopticon/venv/bin/python /opt/panopticon/importers/digest.py
+TimeoutStartSec=20min
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes

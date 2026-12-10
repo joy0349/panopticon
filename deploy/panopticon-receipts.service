@@ -1,0 +1,23 @@
+[Unit]
+Description=Panopticon receipts and category proposals (local model)
+After=postgresql.service panopticon-analyze.service
+ConditionPathExists=/etc/panopticon/llm.env
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+User=collector
+Group=collector
+# read-only use of the gold analytics tables
+SupplementaryGroups=analytics
+# read by systemd as root; the file itself is 0600
+EnvironmentFile=/etc/panopticon/llm.env
+ExecStart=/opt/panopticon/venv/bin/python /opt/panopticon/importers/receipts.py
+TimeoutStartSec=30min
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes

@@ -1,0 +1,10 @@
+[Unit]
+Description=Fetch new mail every hour
+
+[Timer]
+# before the analysis at :20, so it sees the new mail
+OnCalendar=*-*-* *:08:00
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

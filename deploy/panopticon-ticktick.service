@@ -1,0 +1,13 @@
+[Unit]
+Description=Panopticon TickTick sync (read only; token from Infisical)
+After=network-online.target postgresql.service
+Wants=network-online.target
+ConditionPathExists=/srv/personal-data/.life-mounted
+
+[Service]
+EnvironmentFile=-/etc/panopticon/site.env
+Type=oneshot
+# root only to read the Infisical identity; the importer itself runs as `collector`
+ExecStart=/usr/local/sbin/panopticon-ticktick
+TimeoutStartSec=20min
+Nice=10
