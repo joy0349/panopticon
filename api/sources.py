@@ -40,7 +40,7 @@ SOURCES = (
     ("weather", "Weather (Open-Meteo)", SYNC, "daily", "pg",
      "select count(*), max(fetched) from weather_days", "weather"),
     ("drive", "Instagram exports (Dropbox)", SYNC, "picked up from Dropbox", "pg",
-     "select count(*), max(taken_at) from drive_files where removed_at is null", None),
+     "select count(*), max(taken_at) from drive_files", None),
     ("maildocs", "Documents attached to mail", SYNC, "every 20 minutes", "pg",
      "select count(*), max(found_at) from mail_documents", None),
     ("tailscale", "Tailnet devices (Tailscale)", SYNC, "every 5 minutes", "pg",
