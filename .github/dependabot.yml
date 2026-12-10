@@ -1,11 +1,19 @@
+# Patch and minor updates arrive as pull requests. Major versions are a deliberate task (they have broken the
+# build or the analytics store before), so Dependabot skips them; bump one by hand when it is wanted.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /api
     schedule: {interval: weekly}
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /web
     schedule: {interval: weekly}
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
