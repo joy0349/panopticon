@@ -103,5 +103,79 @@ class Receipts(unittest.TestCase):
         self.assertIn("Total $9.99", cut)
 
 
+class Transactions(unittest.TestCase):
+    def t(self, key, amount, off, payee="Cafe", **more):
+        return {"txn_key": key, "amount": amount, "local_date": D + dt.timedelta(days=off), "payee": payee, "description": "",
+                "account_id": "card", "category": "dining", "source": "bank", "timestamp_utc": None, **more}
+
+    def test_every_line_has_one_kind(self):
+        rows = money.marked([self.t("a", -5.0, 0), self.t("b", 9.0, 0, "Pay"), self.t("c", -7.0, 0, is_transfer=True),
+                             self.t("d", -8.0, 0, "Broker", is_investment=True), self.t("e", -50.0, 0, "Shop"), self.t("f", 50.0, 3, "Shop"),
+                             self.t("g", -4.0, 0, "Own", category="not spending")], {})
+        self.assertEqual({r["txn_key"]: r["kind"] for r in rows},
+                         {"a": "spending", "b": "income", "c": "transfer", "d": "investment", "e": "refunded", "f": "income", "g": "not spending"})
+        e, f = (r for r in rows if r["txn_key"] in ("e", "f"))
+        self.assertEqual((e["refunded_by"], f["refund_of"]), ("f", "e"))
+
+    def test_filters(self):
+        rows = [self.t("a", -5.0, 0, "Blue Cafe", kind="spending", account="Bank"), self.t("b", -90.0, 1, "Shop", kind="spending", category="shopping"),
+                self.t("c", 20.0, 2, "Pay", kind="income", category="other"), money.receipt_row(
+                    {"id": 7, "day": D, "merchant": "Blue Cafe", "total": 12.0, "items": ["latte"], "subject": "Your receipt"})]
+        for r in rows[:3]:
+            r.update(key=money.payee_key(r["payee"]), receipt=None)
+        run = lambda **kw: [t["txn_key"] for t in money.select(rows, money.Filters(**kw))]
+        self.assertEqual(run(), ["c", "b", "receipt:7", "a"])  # newest first; same day and no time: by key, reversed
+        self.assertEqual(sorted(run(q="blue")), ["a", "receipt:7"])
+        self.assertEqual(run(source="receipt"), ["receipt:7"])
+        self.assertEqual(run(source="bank", sort="amount"), ["b", "c", "a"])
+        self.assertEqual(run(category="shopping"), ["b"])  # a receipt has no category, so it drops out
+        self.assertEqual(run(kind="income"), ["c"])
+        self.assertEqual(run(low=50), ["b"])
+        self.assertEqual(run(since=D + dt.timedelta(days=1), until=D + dt.timedelta(days=1)), ["b"])
+        self.assertEqual(run(receipt="with"), ["receipt:7"])  # a receipt-only row is a receipt; lines without one are not
+        self.assertEqual(run(sort="date", reverse=True)[0], "a")
+
+    def test_a_receipt_only_row_never_counts_as_spending(self):
+        r = money.receipt_row({"id": 1, "day": D, "merchant": "X", "total": 9.5, "items": [], "subject": "s"})
+        self.assertEqual((r["source"], r["kind"], r["spending"], r["amount"]), ("receipt", "receipt", False, -9.5))
+
+    def test_csv_does_not_run_as_a_formula(self):
+        out = money.as_csv([self.t("a", -5.0, 0, "=HYPERLINK(1)", kind="spending", pending=False)])
+        self.assertIn("'=HYPERLINK(1)", out)
+        self.assertTrue(out.splitlines()[0].startswith("date,time_utc,source,kind,amount"))
+        self.assertIn(",-5.00,", out)
+
+    def test_amazon_orders_that_add_up(self):
+        item = lambda o, total: {"order_id": o, "ts": dt.datetime(2026, 11, 9), "title": "thing", "qty": 1, "total": total}
+        got = money.amazon_orders([item("A", 10.0), item("A", 20.0), item("B", 99.0)], -30.5)
+        self.assertEqual([o["order_id"] for o in got], ["A"])
+        self.assertEqual(got[0]["total"], 30.0)
+
+
+class Habits(unittest.TestCase):
+    def spend(self, days):
+        return [{"txn_key": f"k{i}", "local_date": d, "amount": -a, "payee": p, "description": "", "key": money.payee_key(p), "category": "dining"}
+                for i, (d, a, p) in enumerate(days)]
+
+    def test_a_monthly_charge_is_found_and_a_changing_one_is_not(self):
+        sub = [(dt.date(2026, 9, 5), 9.99, "Stream"), (dt.date(2026, 10, 5), 9.99, "Stream"), (dt.date(2026, 11, 4), 9.99, "Stream"),
+               (dt.date(2026, 9, 7), 20.0, "Gas"), (dt.date(2026, 10, 7), 61.0, "Gas"), (dt.date(2026, 11, 7), 20.0, "Gas"),
+               (dt.date(2026, 7, 1), 5.0, "Old"), (dt.date(2026, 8, 1), 5.0, "Old"), (dt.date(2026, 9, 1), 5.0, "Old")]
+        got = money.recurring(self.spend(sub), dt.date(2026, 11, 10))
+        self.assertEqual([(r["name"], r["amount"], r["next"]) for r in got], [("Stream", 9.99, "2026-12-04")])
+
+    def test_this_month_against_the_same_point_last_month(self):
+        rows = self.spend([(dt.date(2026, 10, 3), 10, "A"), (dt.date(2026, 10, 20), 100, "A"), (dt.date(2026, 11, 2), 30, "A"), (dt.date(2026, 11, 9), 5, "A")])
+        s = money.summary(rows, dt.date(2026, 11, 10), dt.date(2026, 11, 6), dt.date(2026, 9, 1))
+        self.assertEqual((s["month"], s["day"], s["so_far"], s["before"]), ("2026-11", "2026-11-06", 30.0, 10.0))  # the 9th is past the feed
+        self.assertEqual((s["usual"], s["usual_months"]), (110.0, 1))  # October was whole; September has no spending, so it adds nothing
+
+    def test_weekday_averages_use_the_days_of_that_name(self):
+        rows = self.spend([(dt.date(2026, 11, 2), 10, "A"), (dt.date(2026, 11, 9), 30, "A"), (dt.date(2026, 11, 3), 500, "B")])  # two Mondays, one Tuesday
+        h = money.habits(rows, dt.date(2026, 11, 2), dt.date(2026, 11, 10))
+        self.assertEqual((h["weekday"][0]["average"], h["weekday"][1]["average"]), (20.0, 250.0))
+        self.assertEqual([z["n"] for z in h["sizes"]], [0, 2, 0, 1])
+
+
 if __name__ == "__main__":
     unittest.main()

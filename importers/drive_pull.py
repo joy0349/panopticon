@@ -35,6 +35,17 @@ SETTLE = dt.timedelta(minutes=10)  # Meta may still be writing a younger file
 # Meta stamps a folder's files with one time however late they arrive: watch the listing instead
 UNCHANGED = dt.timedelta(hours=2)
 SPARE = 5 << 30  # leave this much free on the data share
+OWNER = re.compile(r"(?:^|/)instagram-(.+?)-\d{4}-\d{2}-\d{2}-[^/]*")  # export folder or zip name: the account
+
+
+def allowed(path: str, accounts: str | None = None) -> bool:
+    """Only the accounts listed in INSTAGRAM_ACCOUNTS (comma separated) are taken; empty means all.
+    Another account's exports stay in Dropbox, untouched: their messages cannot be told apart later."""
+    names = {a.strip().lower() for a in (os.environ.get("INSTAGRAM_ACCOUNTS", "") if accounts is None else accounts).split(",") if a.strip()}
+    if not names:
+        return True
+    m = OWNER.search(path)
+    return bool(m) and m.group(1).lower() in names
 
 
 def doubled(listing: list[dict]) -> set:
@@ -191,7 +202,7 @@ def main() -> int:
         return 0
     import psycopg
 
-    found = listing()
+    found = [f for f in listing() if allowed(f["Path"])]
     errors = fetched = removed = 0
     with psycopg.connect(os.environ.get("PG_DSN", "dbname=panopticon"), autocommit=True) as conn:
         known = {i: (s, m) for i, s, m in conn.execute("select drive_id, size, modtime from drive_files")}

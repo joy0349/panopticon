@@ -17,3 +17,10 @@ def chats(conn, window: dict) -> list[dict]:
         "from ai_messages m join ai_chats c on c.id = m.chat_id "
         "where c.gone_at is null and m.ts >= %(a)s and m.ts < %(b)s "
         "group by c.id, c.title having count(*) filter (where m.role = 'user') > 0 order by first limit 200", window).fetchall()
+
+
+def music(conn, window: dict) -> list[dict]:
+    """Plays from Spotify (importers/spotify.py). They live in `activity`, but not on the Web lane."""
+    return conn.execute(
+        "select ts, title, url, detail from activity where source = 'spotify' and ts >= %(a)s and ts < %(b)s "
+        "order by ts limit 1500", window).fetchall()

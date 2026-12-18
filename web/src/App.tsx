@@ -32,9 +32,10 @@ const AskPage = lazy(() => import("./pages/Ask"));
 const TasksPage = lazy(() => import("./pages/Tasks"));
 const HealthPage = lazy(() => import("./pages/Health"));
 const SpendingPage = lazy(() => import("./pages/Spending"));
+const TransactionsPage = lazy(() => import("./pages/Transactions"));
 
 // the pages are separate downloads; fetch them once the first one is up, so no page waits on its own code
-const PAGES = [() => import("./pages/Timeline"), () => import("./pages/People"), () => import("./pages/Spending"), () => import("./pages/Ask"),
+const PAGES = [() => import("./pages/Timeline"), () => import("./pages/People"), () => import("./pages/Spending"), () => import("./pages/Transactions"), () => import("./pages/Ask"),
   () => import("./pages/Health"), () => import("./pages/Tasks"), () => import("./pages/Documents"), () => import("./pages/Faces"), () => import("./pages/Analytics")];
 const PatternsPage = lazy(() => import("./pages/Patterns"));
 const AnalyticsPage = lazy(() => import("./pages/Analytics"));
@@ -190,6 +191,7 @@ export function App() {
           <Route path="/tasks" element={<TasksPage />} />
           <Route path="/health" element={<HealthPage />} />
           <Route path="/spending" element={<SpendingPage />} />
+          <Route path="/transactions" element={<TransactionsPage />} />
           <Route path="/patterns" element={<PatternsPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/timeline" element={<TimelinePage />} />

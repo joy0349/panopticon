@@ -187,7 +187,7 @@ def register(app: FastAPI, current_user, gold_db: str, pg_dsn: str) -> None:
                 "select ts, direction, address, contact, duration_s from calls "
                 "where ts >= %(a)s and ts < %(b)s order by ts limit 500", window).fetchall()
             activity = conn.execute(
-                "select ts, account, product, title, url from activity where ts >= %(a)s and ts < %(b)s "
+                "select ts, account, product, title, url from activity where ts >= %(a)s and ts < %(b)s and source <> 'spotify' "
                 "order by ts limit 3000", window).fetchall()
             events = conn.execute(
                 "select distinct on (start_ts, summary) start_ts, end_ts, all_day, account, calendar, summary, location, "
@@ -223,6 +223,7 @@ def register(app: FastAPI, current_user, gold_db: str, pg_dsn: str) -> None:
             todo = tasks.day_tasks(conn, d, start.tzinfo)
             watched = personal.watched(conn, {"a": start, "b": end})
             chats = personal.chats(conn, {"a": start, "b": end})
+            music = personal.music(conn, {"a": start, "b": end})
             sleep = conn.execute(
                 "select start_ts, end_ts, device from health_samples where type = 'sleep' "
                 "and end_ts >= %(a)s and end_ts < %(b)s order by start_ts limit 50", window).fetchall()
@@ -258,7 +259,7 @@ def register(app: FastAPI, current_user, gold_db: str, pg_dsn: str) -> None:
                 accounts = [r["account"] for r in conn.execute(
                     "select distinct account from emails where source = 'gmail' and account <> '' order by 1").fetchall()]
             mail = mailbox.label(mail, accounts)
-        return {"date": date, "phone": handset, "screen": screen, "weather": weather, "tasks": todo, "watched": watched, "chats": chats, "activity": activity, "events": events, "metrics": metrics, "health": health, "sleep": sleep, "location": loc, "visits": visits, "messages": messages, "calls": calls,
+        return {"date": date, "phone": handset, "screen": screen, "weather": weather, "tasks": todo, "watched": watched, "music": music, "chats": chats, "activity": activity, "events": events, "metrics": metrics, "health": health, "sleep": sleep, "location": loc, "visits": visits, "messages": messages, "calls": calls,
                 "photos": photos, "transactions": tx, "bank_through": bank_through, "emails": mail, "thumbnails": bool(IMMICH_API_KEY)}
 
     # ----- timeline, zoomed out: counts instead of the things themselves -----

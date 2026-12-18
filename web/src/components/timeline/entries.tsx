@@ -29,6 +29,7 @@ export const KINDS = {
   photo: { name: "Photos", icon: "media", color: "var(--pn-kind-photo)" },
   web: { name: "Web", icon: "globe-network", color: "var(--pn-kind-web)" },
   watched: { name: "Watched", icon: "video", color: "var(--pn-kind-watched)" },
+  music: { name: "Music", icon: "music", color: "var(--pn-kind-music)" },
   chat: { name: "AI chats", icon: "predictive-analysis", color: "var(--pn-kind-chat)" },
   task: { name: "Tasks", icon: "tick-circle", color: "var(--pn-kind-task)" },
 } satisfies Record<string, { name: string; icon: IconName; color: string }>;
@@ -36,8 +37,8 @@ export type Kind = keyof typeof KINDS;
 /** A kind's colour as a hex value, for the map, which cannot read CSS variables. Follows the theme in force. */
 export const kindHex = (k: Kind) => getComputedStyle(document.documentElement).getPropertyValue(`--pn-kind-${k}`).trim() || "#8f99a8";
 export const ORDER = Object.keys(KINDS) as Kind[];
-/** the lanes the timeline comes with; tasks, AI chats and what was watched can be ticked on */
-export const DEFAULT_SOURCES: Kind[] = ORDER.filter((k) => k !== "task" && k !== "chat" && k !== "watched");
+/** the lanes the timeline comes with; tasks, AI chats, what was watched and music can be ticked on */
+export const DEFAULT_SOURCES: Kind[] = ORDER.filter((k) => k !== "task" && k !== "chat" && k !== "watched" && k !== "music");
 export const MOST = 10; // as many lanes as the timeline has room for
 
 export interface Entry {
@@ -86,6 +87,7 @@ export function merge(days: Day[]): Day | null {
     photos: some((d) => d.photos) && once(some((d) => d.photos)!, (p) => p.asset_id),
     activity: all((d) => d.activity),
     watched: once(all((d) => d.watched), (w) => `${w.item_id}|${w.played_at}`),
+    music: once(all((d) => d.music), (m) => `${m.ts}|${m.url ?? m.title}`),
     chats: once(all((d) => d.chats), (c) => `${c.id}|${c.first}`),
     tasks: once(all((d) => d.tasks), (t) => t.id),
   };
@@ -237,6 +239,29 @@ export function entries(day: Day): Entry[] {
     const a = Date.parse(v.played_at);
     add({ key: `watched|${v.item_id}|${v.played_at}`, kind: "watched", start: a, end: a + v.watched_s * 1000, title: v.series ? `${v.series} · S${v.season ?? "?"}E${v.episode ?? "?"} · ${v.title}` : v.title,
       sub: v.finished ? `finished · ${length(v.watched_s * 1000)}` : `stopped at ${length(v.watched_s * 1000)}` });
+  });
+  // plays within 15 minutes of each other are one stretch of listening
+  const song = (m: Day["music"][number]) => (m.title ?? "").replace(/^Listened to /, "");
+  const artist = (m: Day["music"][number]) => (m.detail ?? "").split(" | ")[0];
+  gather(day.music ?? [], (m) => Date.parse(m.ts), () => "", 15 * MIN).forEach((g) => {
+    const times = g.map((m) => Date.parse(m.ts));
+    const artists = [...new Set(g.map(artist).filter(Boolean))];
+    add({ key: `music|${g[0].ts}`, kind: "music", start: times[0], end: times[times.length - 1], at: g.length > 1 ? times : [],
+      title: g.length === 1 ? song(g[0]) : `${plural(g.length, "track")}`,
+      sub: g.length === 1 ? artists[0] : artists.slice(0, 4).join(" · ") + (artists.length > 4 ? ` +${artists.length - 4}` : ""),
+      body: () => (
+        <HTMLTable compact striped style={{ width: "100%" }}>
+          <tbody>
+            {g.map((m, n) => (
+              <tr key={n}>
+                <td className="pn-mono pn-when">{clock(m.ts)}</td>
+                <td className="pn-body">{webUrl(m.url) ? <a href={webUrl(m.url)!} target="_blank" rel="noreferrer noopener">{song(m)}</a> : song(m)}</td>
+                <td className={Classes.TEXT_MUTED}>{(m.detail ?? "").split(" | ").slice(0, 2).join(" · ")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </HTMLTable>
+      ) });
   });
   day.chats.forEach((c) => {
     add({ key: `chat|${c.id}|${c.first}`, kind: "chat", start: Date.parse(c.first), title: c.title, sub: [plural(c.prompts, "prompt"), c.models.join(", ")].filter(Boolean).join(" · "),

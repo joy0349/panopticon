@@ -49,5 +49,20 @@ class Folders(unittest.TestCase):
         self.assertEqual([f["ID"] for f in d.fresh(files, {"2": (10, OLD)})], ["1", "2"])
 
 
+class Accounts(unittest.TestCase):
+    MAIN = "Apps/Meta/meta-2026-Dec-11-04-24-15/instagram-__jo_y___-2026-12-11-LbUw3T8s/messages/x.json"
+    OTHER = "Apps/Meta/meta-2026-Dec-11-04-25-54/instagram-joyh.photography-2026-12-11-ebKIyjRH/a.json"
+
+    def test_empty_list_takes_everything(self):
+        self.assertTrue(d.allowed(self.MAIN, "") and d.allowed(self.OTHER, ""))
+
+    def test_only_listed_accounts(self):
+        self.assertTrue(d.allowed(self.MAIN, "__jo_y___"))
+        self.assertFalse(d.allowed(self.OTHER, "__jo_y___"))
+        self.assertTrue(d.allowed(self.OTHER, " Joyh.Photography , __jo_y___"))
+        self.assertTrue(d.allowed("Meta/instagram-__jo_y___-2026-12-05-1fXJc5kR.zip", "__jo_y___"))
+        self.assertFalse(d.allowed("notes/readme.txt", "__jo_y___"))
+
+
 if __name__ == "__main__":
     unittest.main()

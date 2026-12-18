@@ -347,6 +347,13 @@ export interface Watched {
   finished: boolean;
 }
 
+export interface Played {
+  ts: string;
+  title: string | null;
+  url: string | null;
+  detail: string | null; // artist | album | time listened
+}
+
 export interface DayChat {
   id: string;
   title: string;
@@ -376,6 +383,7 @@ export interface Day {
   weather: { code: number | null; high_f: number | null; low_f: number | null; rain_in: number | null; sun_h: number | null } | null;
   tasks: Task[];
   watched: Watched[];
+  music: Played[];
   chats: DayChat[];
   health: { type: string; unit: string | null; samples: number; min: number | null; avg: number | null; max: number | null }[];
   sleep: { start_ts: string; end_ts: string; device: string | null }[];

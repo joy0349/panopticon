@@ -24,6 +24,7 @@ export const NAV: { group: string; entries: NavEntry[] }[] = [
     { path: "/tasks", label: "Tasks", icon: "tick-circle" },
     { path: "/health", label: "Health", icon: "heart" },
     { path: "/spending", label: "Spending", icon: "dollar" },
+    { path: "/transactions", label: "Transactions", icon: "th-list" },
   ] },
 ];
 

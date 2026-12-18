@@ -104,7 +104,8 @@ def build(conn, gold, first: dt.date, last: dt.date, zone: dt.tzinfo) -> dict:
     for kind, sql in (
             ("message", "select ts as t from messages where ts >= %(a)s and ts < %(b)s"),
             ("message", "select ts as t from calls where ts >= %(a)s and ts < %(b)s"),
-            ("web", "select ts as t from activity where ts >= %(a)s and ts < %(b)s"),
+            ("web", "select ts as t from activity where ts >= %(a)s and ts < %(b)s and source <> 'spotify'"),
+            ("music", "select ts as t from activity where source = 'spotify' and ts >= %(a)s and ts < %(b)s"),
             ("task", "select completed_at as t from tasks where gone_at is null and completed_at >= %(a)s and completed_at < %(b)s"),
             ("task", "select due_at as t from tasks where gone_at is null and status = 0 and not all_day "
                      "and due_at >= %(a)s and due_at < %(b)s")):

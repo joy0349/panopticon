@@ -12,7 +12,10 @@ The Android app (`clients/android`) has its own `versionName`.
 > [!TIP]
 > Upgrading? Read the **Upgrade** lines between your version and the newest one, top to bottom.
 
-## Unreleased
+## 1.1.0 - 2026-12-17
+
+- **Spending** is now an overview (this month against last, a usual month, top payees, recurring charges, weekday and size habits) and the new **Transactions** page lists every bank line with filters in the address, receipts merged in as "Receipt only" rows, a detail view and CSV export. New routes `GET /api/transactions`, `/api/transactions.csv`, `/api/transactions/{txn_key}`; `GET /api/spending` no longer returns `transactions` or `unmatched`. No schema change, nothing to do on upgrade.
+- **`INSTAGRAM_ACCOUNTS`** (site setting, optional): the Dropbox pickup takes only these Instagram accounts (comma separated) and leaves other accounts' folders untouched; empty keeps the old behaviour (all accounts).
 
 ## 1.0.0 - 2026-12-10
 

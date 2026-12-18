@@ -75,6 +75,7 @@ REGISTRY: list[S] = [
     S("OPENWEBUI_URL", SITE, desc="Open WebUI address"),
     S("AUTHENTIK_URL", SITE, desc="Authentik address (presence importer)"),
     S("GATEWAY_HOST", SITE, desc="router/gateway address (presence importer)"),
+    S("INSTAGRAM_ACCOUNTS", SITE, desc="Instagram accounts the Dropbox pickup takes, comma separated (empty = all)"),
     S("PAPERLESS_URL", SITE, "http://127.0.0.1:8000", desc="Paperless-ngx as the server reaches it"),
     S("PAPERLESS_USER", SITE, "admin", desc="Paperless user the importers act as"),
     S("MAIL_RELAY_HOST", SITE, desc="IMAP relay in front of Proton Bridge (pipeline mail collector)"),
